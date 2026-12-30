@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bismuth Settings
+GenericName=Settings
+Comment=Change how your desktop looks and works
+Exec=bismuth-settings
+Icon=systemsettings
+Categories=Qt;Settings;DesktopSettings;
+Keywords=preferences;accent;dock;pill;theme;wallpaper;lock screen;
+StartupNotify=true

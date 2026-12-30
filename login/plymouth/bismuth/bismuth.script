@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# bismuth-system-look writes your accent into the next three lines, and draws step1.png to step5.png in it.
+accent.r = 0.2471;
+accent.g = 0.7216;
+accent.b = 0.6627;
+
+Window.SetBackgroundTopColor(accent.r * 0.07 + 0.02, accent.g * 0.07 + 0.02, accent.b * 0.07 + 0.02);
+Window.SetBackgroundBottomColor(accent.r * 0.12 + 0.02, accent.g * 0.12 + 0.02, accent.b * 0.12 + 0.02);
+
+# Five square steps of a crystal. They light up from the inside as the computer starts.
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+for (i = 0; i < 5; i++) {
+    image = Image("step" + (i + 1) + ".png");
+    step[i] = Sprite(image);
+    step[i].SetPosition(cx - image.GetWidth() / 2, cy - image.GetHeight() / 2, i);
+    step[i].SetOpacity(0.12);
+}
+progress = 0;
+tick = 0;
+fun refresh() {
+    tick++;
+    for (i = 0; i < 5; i++) {
+        wave = Math.Sin(tick / 12 - (4 - i) * 0.7) * 0.5 + 0.5;
+        lit = 0.12 + 0.3 * wave;
+        if (progress * 5 >= 5 - i) lit = 0.75 + 0.25 * wave;
+        step[i].SetOpacity(lit);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+fun boot(time, amount) { progress = amount; }
+Plymouth.SetBootProgressFunction(boot);
+
+text = Sprite();
+fun say(message) {
+    image = Image.Text(message, accent.r, accent.g, accent.b, 1, "Sans 13");
+    text.SetImage(image);
+    text.SetPosition(cx - image.GetWidth() / 2, cy + 140, 10);
+}
+Plymouth.SetMessageFunction(say);
+fun password(prompt, bullets) {
+    dots = "";
+    for (i = 0; i < bullets; i++) dots += "* ";
+    say(prompt + "  " + dots);
+}
+Plymouth.SetDisplayPasswordFunction(password);
+fun normal() { say(""); }
+Plymouth.SetDisplayNormalFunction(normal);

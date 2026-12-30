@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Bismuth
+Description=A crystal that builds itself, in your accent colour
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bismuth
+ScriptFile=/usr/share/plymouth/themes/bismuth/bismuth.script

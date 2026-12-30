@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Id": "org.bismuth.decoration",
+        "Name": "Bismuth",
+        "Description": "Window frames with the same corners and colours as the rest of Bismuth",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "org.kde.kdecoration3": { "blur": false, "themes": false, "recommendedBorderSize": "None" }
+}

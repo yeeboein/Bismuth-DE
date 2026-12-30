@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Id": "org.bismuth.shell",
+        "Name": "Bismuth",
+        "Description": "Bismuth's lock screen",
+        "Authors": [ { "Name": "yeeboein" } ],
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-RootPath": "org.kde.plasma.desktop"
+}

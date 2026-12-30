@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "bismuth-projects",
+        "Name": "Bismuth Projects",
+        "Description": "Puts a project's windows back where they were.",
+        "Authors": [ { "Name": "yeeboein" } ],
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}

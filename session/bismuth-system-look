@@ -1,0 +1,54 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs as root, through polkit: gives the login screen (SDDM) and the boot screen (Plymouth) your look.
+#   bismuth-system-look '#3fb8a9' dark|light CORNER FONT WALLPAPER
+# Every value is checked, because whoever calls this is not root.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+die() { echo "$1" >&2; exit 1; }
+[[ $# -eq 5 ]] || die "Usage: bismuth-system-look ACCENT dark|light CORNER FONT WALLPAPER"
+accent=$1 scheme=$2 corner=$3 font=$4 wallpaper=$5
+[[ $accent =~ ^#[0-9a-fA-F]{6}$ ]]  || die "The accent must look like #3fb8a9"
+[[ $scheme == dark || $scheme == light ]] || die "Choose dark or light"
+[[ $corner =~ ^[0-9]{1,2}$ ]]       || die "The corner size must be a number"
+[[ $font =~ ^[A-Za-z0-9\ ._-]{1,60}$ ]] || die "That font name has odd characters in it"
+
+who=$(id -nu "${PKEXEC_UID:-0}")
+tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+is_picture() { [[ $(file -b --mime-type "$tmp") == image/@(png|jpeg|webp) ]]; }
+sddm=/usr/share/sddm/themes/bismuth
+plymouth=/usr/share/plymouth/themes/bismuth
+done_any=0
+
+if [[ -d $sddm ]]; then
+    # Read the picture as the person who asked, so this can't be used to look at somebody else's files.
+    if runuser -u "$who" -- head -c 41943040 -- "$wallpaper" > "$tmp" 2>/dev/null && is_picture; then
+        install -m 644 "$tmp" "$sddm/background"
+        background=background
+    fi
+    printf '[General]\naccent=%s\nscheme=%s\ncorner=%s\nfont=%s\nbackground=%s\n' \
+        "$accent" "$scheme" "$corner" "$font" "${background:-}" > "$sddm/theme.conf.user"
+    done_any=1
+fi
+
+if [[ -d $plymouth ]]; then
+    r=$((16#${accent:1:2})) g=$((16#${accent:3:2})) b=$((16#${accent:5:2}))
+    # The script theme wants 0..1
+    f() { awk -v n="$1" 'BEGIN { printf "%.4f", n / 255 }'; }
+    sed -i -E "s/^accent\.r = .*/accent.r = $(f $r);/; s/^accent\.g = .*/accent.g = $(f $g);/; s/^accent\.b = .*/accent.b = $(f $b);/" "$plymouth/bismuth.script"
+    for n in 1 2 3 4 5; do   # drawn without root's rights; root only puts them in place
+        if runuser -u "$who" -- bismuth-ctl boot-image "$n" "$accent" > "$tmp" 2>/dev/null && is_picture; then
+            install -m 644 "$tmp" "$plymouth/step$n.png"
+        fi
+    done
+    # The boot screen lives in the initramfs, so it only changes once that is rebuilt.
+    if command -v plymouth-set-default-theme >/dev/null && [[ $(plymouth-set-default-theme) == bismuth ]]; then
+        if command -v mkinitcpio >/dev/null; then mkinitcpio -P >/dev/null
+        elif command -v dracut >/dev/null; then dracut --force --regenerate-all >/dev/null 2>&1
+        elif command -v update-initramfs >/dev/null; then update-initramfs -u >/dev/null
+        fi
+    fi
+    done_any=1
+fi
+(( done_any )) || die "Neither Bismuth's login theme nor its boot theme is installed"

@@ -1,0 +1,1255 @@
+[
+ {
+  "key": "accent",
+  "type": "color",
+  "default": "#3fb8a9",
+  "label": "Accent colour",
+  "help": "Changes apps, icons, terminal, login screen and boot screen.",
+  "keywords": "color theme tint hue",
+  "page": "Look",
+  "group": "Colour"
+ },
+ {
+  "key": "accentFromWallpaper",
+  "type": "bool",
+  "default": false,
+  "label": "Take the accent from my wallpaper",
+  "help": "Only for your own pictures.",
+  "keywords": "color auto",
+  "page": "Look",
+  "group": "Colour"
+ },
+ {
+  "key": "scheme",
+  "type": "choice",
+  "default": "dark",
+  "label": "Dark or light",
+  "help": "",
+  "keywords": "mode night theme",
+  "page": "Look",
+  "group": "Colour",
+  "options": [
+   "dark",
+   "light",
+   "auto"
+  ],
+  "optionLabels": [
+   "Dark",
+   "Light",
+   "Light by day"
+  ]
+ },
+ {
+  "key": "cornerRadius",
+  "type": "int",
+  "default": 16,
+  "label": "Corner size",
+  "help": "Used by windows, the dock, the pill and every panel.",
+  "keywords": "round radius",
+  "page": "Look",
+  "group": "Shape",
+  "min": 0,
+  "max": 32,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "panelOpacity",
+  "type": "int",
+  "default": 88,
+  "label": "Panel opacity",
+  "help": "",
+  "keywords": "transparent glass",
+  "page": "Look",
+  "group": "Shape",
+  "min": 40,
+  "max": 100,
+  "step": 4,
+  "unit": "%"
+ },
+ {
+  "key": "blur",
+  "type": "bool",
+  "default": true,
+  "label": "Blur behind panels",
+  "help": "Turned off on slow computers.",
+  "keywords": "glass transparency",
+  "page": "Look",
+  "group": "Shape"
+ },
+ {
+  "key": "fontFamily",
+  "type": "font",
+  "default": "Inter",
+  "label": "Font",
+  "help": "Used everywhere except the terminal.",
+  "keywords": "typeface text",
+  "page": "Look",
+  "group": "Text"
+ },
+ {
+  "key": "fontSize",
+  "type": "int",
+  "default": 10,
+  "label": "Text size",
+  "help": "",
+  "keywords": "bigger smaller scale",
+  "page": "Look",
+  "group": "Text",
+  "min": 8,
+  "max": 18,
+  "step": 1,
+  "unit": "pt"
+ },
+ {
+  "key": "monoFont",
+  "type": "font",
+  "default": "",
+  "label": "Terminal font",
+  "help": "Leave empty for the system one.",
+  "keywords": "monospace code konsole",
+  "page": "Look",
+  "group": "Text"
+ },
+ {
+  "key": "iconTheme",
+  "type": "icons",
+  "default": "breeze-dark",
+  "label": "Icons",
+  "help": "",
+  "keywords": "theme folder",
+  "page": "Look",
+  "group": "Icons"
+ },
+ {
+  "key": "animations",
+  "type": "choice",
+  "default": "auto",
+  "label": "Animations",
+  "help": "Automatic switches them off on slow computers.",
+  "keywords": "motion slow reduce",
+  "page": "Motion",
+  "group": "Animations",
+  "options": [
+   "auto",
+   "on",
+   "off"
+  ],
+  "optionLabels": [
+   "Automatic",
+   "On",
+   "Off"
+  ]
+ },
+ {
+  "key": "animSpeed",
+  "type": "int",
+  "default": 180,
+  "label": "Animation length",
+  "help": "One length for the whole desktop.",
+  "keywords": "speed duration fast",
+  "page": "Motion",
+  "group": "Animations",
+  "min": 60,
+  "max": 400,
+  "step": 20,
+  "unit": "ms"
+ },
+ {
+  "key": "wallpaperStyle",
+  "type": "choice",
+  "default": "crystal",
+  "label": "Wallpaper",
+  "help": "The drawn ones follow your accent colour.",
+  "keywords": "background image picture",
+  "page": "Wallpaper",
+  "group": "Picture",
+  "options": [
+   "crystal",
+   "terraces",
+   "glow",
+   "plain",
+   "picture"
+  ],
+  "optionLabels": [
+   "Crystal",
+   "Terraces",
+   "Glow",
+   "Plain",
+   "My picture"
+  ]
+ },
+ {
+  "key": "wallpaperFile",
+  "type": "file",
+  "default": "",
+  "label": "My picture",
+  "help": "",
+  "keywords": "background image photo",
+  "page": "Wallpaper",
+  "group": "Picture",
+  "filter": "Images (*.png *.jpg *.jpeg *.webp)"
+ },
+ {
+  "key": "wallpaperFill",
+  "type": "choice",
+  "default": "crop",
+  "label": "Fit",
+  "help": "",
+  "keywords": "stretch scale",
+  "page": "Wallpaper",
+  "group": "Picture",
+  "options": [
+   "crop",
+   "fit",
+   "tile",
+   "center"
+  ],
+  "optionLabels": [
+   "Fill",
+   "Fit",
+   "Tile",
+   "Centre"
+  ]
+ },
+ {
+  "key": "dockSize",
+  "type": "int",
+  "default": 48,
+  "label": "Icon size",
+  "help": "",
+  "keywords": "big small",
+  "page": "Dock",
+  "group": "Size",
+  "min": 24,
+  "max": 96,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "dockZoom",
+  "type": "int",
+  "default": 60,
+  "label": "Grow on hover",
+  "help": "How much icons grow under the pointer.",
+  "keywords": "magnify magnification",
+  "page": "Dock",
+  "group": "Size",
+  "min": 0,
+  "max": 120,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "dockSpread",
+  "type": "int",
+  "default": 3,
+  "label": "Icons that grow together",
+  "help": "",
+  "keywords": "magnify range",
+  "page": "Dock",
+  "group": "Size",
+  "min": 1,
+  "max": 6,
+  "step": 1
+ },
+ {
+  "key": "dockGap",
+  "type": "int",
+  "default": 10,
+  "label": "Gap from the edge",
+  "help": "0 attaches it to the edge.",
+  "keywords": "float margin",
+  "page": "Dock",
+  "group": "Size",
+  "min": 0,
+  "max": 40,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "dockSpacing",
+  "type": "int",
+  "default": 8,
+  "label": "Space between icons",
+  "help": "",
+  "keywords": "",
+  "page": "Dock",
+  "group": "Size",
+  "min": 0,
+  "max": 24,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "dockEnabled",
+  "type": "bool",
+  "default": true,
+  "label": "Show the dock",
+  "help": "",
+  "keywords": "hide taskbar",
+  "page": "Dock",
+  "group": "Behaviour"
+ },
+ {
+  "key": "dockPosition",
+  "type": "choice",
+  "default": "bottom",
+  "label": "Position",
+  "help": "",
+  "keywords": "side left right",
+  "page": "Dock",
+  "group": "Behaviour",
+  "options": [
+   "bottom",
+   "left",
+   "right"
+  ],
+  "optionLabels": [
+   "Bottom",
+   "Left",
+   "Right"
+  ]
+ },
+ {
+  "key": "dockHide",
+  "type": "choice",
+  "default": "dodge",
+  "label": "Hiding",
+  "help": "",
+  "keywords": "autohide intelligent",
+  "page": "Dock",
+  "group": "Behaviour",
+  "options": [
+   "dodge",
+   "auto",
+   "never"
+  ],
+  "optionLabels": [
+   "When a window needs the space",
+   "Always until I point at it",
+   "Never"
+  ]
+ },
+ {
+  "key": "dockScreens",
+  "type": "choice",
+  "default": "primary",
+  "label": "Screens",
+  "help": "",
+  "keywords": "monitor display multi",
+  "page": "Dock",
+  "group": "Behaviour",
+  "options": [
+   "primary",
+   "all"
+  ],
+  "optionLabels": [
+   "Main screen",
+   "Every screen"
+  ]
+ },
+ {
+  "key": "dockAllWorkspaces",
+  "type": "bool",
+  "default": true,
+  "label": "Show windows from every workspace",
+  "help": "",
+  "keywords": "tasks desktop",
+  "page": "Dock",
+  "group": "Behaviour"
+ },
+ {
+  "key": "dockLabels",
+  "type": "bool",
+  "default": true,
+  "label": "Show names on hover",
+  "help": "",
+  "keywords": "tooltip",
+  "page": "Dock",
+  "group": "Behaviour"
+ },
+ {
+  "key": "dockIndicator",
+  "type": "choice",
+  "default": "dot",
+  "label": "Open app marker",
+  "help": "",
+  "keywords": "running indicator",
+  "page": "Dock",
+  "group": "Behaviour",
+  "options": [
+   "dot",
+   "line",
+   "glow",
+   "none"
+  ],
+  "optionLabels": [
+   "Dot",
+   "Line",
+   "Glow",
+   "None"
+  ]
+ },
+ {
+  "key": "dockBadges",
+  "type": "bool",
+  "default": true,
+  "label": "Show badges and progress",
+  "help": "",
+  "keywords": "unread count",
+  "page": "Dock",
+  "group": "Behaviour"
+ },
+ {
+  "key": "dockPinned",
+  "type": "list",
+  "default": [
+   "org.kde.dolphin.desktop",
+   "org.kde.konsole.desktop",
+   "org.kde.kate.desktop",
+   "systemsettings.desktop"
+  ],
+  "label": "Pinned apps",
+  "help": "Drag icons in the dock to reorder them.",
+  "keywords": "favourite launcher",
+  "page": "Dock",
+  "group": "Contents"
+ },
+ {
+  "key": "dockSpotlight",
+  "type": "bool",
+  "default": true,
+  "label": "Show a Spotlight button",
+  "help": "",
+  "keywords": "start menu search",
+  "page": "Dock",
+  "group": "Contents"
+ },
+ {
+  "key": "dockTrash",
+  "type": "bool",
+  "default": true,
+  "label": "Show the bin",
+  "help": "",
+  "keywords": "trash",
+  "page": "Dock",
+  "group": "Contents"
+ },
+ {
+  "key": "pillEnabled",
+  "type": "bool",
+  "default": true,
+  "label": "Show the pill",
+  "help": "",
+  "keywords": "top bar",
+  "page": "Pill",
+  "group": "Pill"
+ },
+ {
+  "key": "pillHeight",
+  "type": "int",
+  "default": 32,
+  "label": "Height",
+  "help": "",
+  "keywords": "size",
+  "page": "Pill",
+  "group": "Pill",
+  "min": 24,
+  "max": 52,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "pillGap",
+  "type": "int",
+  "default": 8,
+  "label": "Gap from the top",
+  "help": "",
+  "keywords": "margin",
+  "page": "Pill",
+  "group": "Pill",
+  "min": 0,
+  "max": 32,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "pillAlign",
+  "type": "choice",
+  "default": "center",
+  "label": "Position",
+  "help": "",
+  "keywords": "left right side",
+  "page": "Pill",
+  "group": "Pill",
+  "options": [
+   "left",
+   "center",
+   "right"
+  ],
+  "optionLabels": [
+   "Left",
+   "Centre",
+   "Right"
+  ]
+ },
+ {
+  "key": "pillReserve",
+  "type": "bool",
+  "default": true,
+  "label": "Keep windows below the pill",
+  "help": "Off lets windows slide under it.",
+  "keywords": "space strut",
+  "page": "Pill",
+  "group": "Pill"
+ },
+ {
+  "key": "pillHide",
+  "type": "bool",
+  "default": false,
+  "label": "Hide until I touch the top edge",
+  "help": "",
+  "keywords": "autohide",
+  "page": "Pill",
+  "group": "Pill"
+ },
+ {
+  "key": "pillScreens",
+  "type": "choice",
+  "default": "primary",
+  "label": "Screens",
+  "help": "",
+  "keywords": "monitor display multi",
+  "page": "Pill",
+  "group": "Pill",
+  "options": [
+   "primary",
+   "all"
+  ],
+  "optionLabels": [
+   "Main screen",
+   "Every screen"
+  ]
+ },
+ {
+  "key": "clock24",
+  "type": "bool",
+  "default": true,
+  "label": "24-hour clock",
+  "help": "",
+  "keywords": "time am pm",
+  "page": "Pill",
+  "group": "Clock"
+ },
+ {
+  "key": "clockSeconds",
+  "type": "bool",
+  "default": false,
+  "label": "Show seconds",
+  "help": "",
+  "keywords": "time",
+  "page": "Pill",
+  "group": "Clock"
+ },
+ {
+  "key": "clockDate",
+  "type": "choice",
+  "default": "short",
+  "label": "Date",
+  "help": "",
+  "keywords": "day calendar",
+  "page": "Pill",
+  "group": "Clock",
+  "options": [
+   "none",
+   "short",
+   "long"
+  ],
+  "optionLabels": [
+   "Hidden",
+   "Wed 30",
+   "Wednesday 30 December"
+  ]
+ },
+ {
+  "key": "pillMusic",
+  "type": "bool",
+  "default": true,
+  "label": "Music",
+  "help": "",
+  "keywords": "media song player",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillMusicStopped",
+  "type": "bool",
+  "default": false,
+  "label": "Keep showing paused music",
+  "help": "",
+  "keywords": "media",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillVolume",
+  "type": "bool",
+  "default": true,
+  "label": "Volume and brightness",
+  "help": "",
+  "keywords": "osd",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillTimers",
+  "type": "bool",
+  "default": true,
+  "label": "Timers",
+  "help": "",
+  "keywords": "countdown",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillCalls",
+  "type": "bool",
+  "default": true,
+  "label": "Calls",
+  "help": "",
+  "keywords": "phone meeting",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillPrivacy",
+  "type": "bool",
+  "default": true,
+  "label": "Microphone and camera dots",
+  "help": "",
+  "keywords": "recording webcam",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "pillBattery",
+  "type": "choice",
+  "default": "low",
+  "label": "Battery",
+  "help": "",
+  "keywords": "power percent",
+  "page": "Pill",
+  "group": "What it shows",
+  "options": [
+   "never",
+   "low",
+   "always"
+  ],
+  "optionLabels": [
+   "Never",
+   "When low",
+   "Always"
+  ]
+ },
+ {
+  "key": "pillWorkspace",
+  "type": "bool",
+  "default": true,
+  "label": "Workspace name when it changes",
+  "help": "",
+  "keywords": "desktop project",
+  "page": "Pill",
+  "group": "What it shows"
+ },
+ {
+  "key": "spotApps",
+  "type": "bool",
+  "default": true,
+  "label": "Apps",
+  "help": "",
+  "keywords": "search",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotFiles",
+  "type": "bool",
+  "default": true,
+  "label": "Files and folders",
+  "help": "",
+  "keywords": "search baloo",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotSettings",
+  "type": "bool",
+  "default": true,
+  "label": "Settings",
+  "help": "",
+  "keywords": "search",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotCalc",
+  "type": "bool",
+  "default": true,
+  "label": "Sums",
+  "help": "",
+  "keywords": "calculator maths",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotEmoji",
+  "type": "bool",
+  "default": true,
+  "label": "Emoji",
+  "help": "Type : and a word.",
+  "keywords": "smiley",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotCommands",
+  "type": "bool",
+  "default": true,
+  "label": "Commands",
+  "help": "Type > and a command.",
+  "keywords": "terminal shell run",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotProjects",
+  "type": "bool",
+  "default": true,
+  "label": "Projects",
+  "help": "",
+  "keywords": "workspace",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotKRunner",
+  "type": "bool",
+  "default": true,
+  "label": "Everything else KDE can find",
+  "help": "Open windows, bookmarks, units, dictionary and more.",
+  "keywords": "krunner milou",
+  "page": "Spotlight",
+  "group": "Results"
+ },
+ {
+  "key": "spotWidth",
+  "type": "int",
+  "default": 680,
+  "label": "Width",
+  "help": "",
+  "keywords": "size",
+  "page": "Spotlight",
+  "group": "Window",
+  "min": 480,
+  "max": 1100,
+  "step": 20,
+  "unit": "px"
+ },
+ {
+  "key": "spotMax",
+  "type": "int",
+  "default": 8,
+  "label": "Most results to show",
+  "help": "",
+  "keywords": "number count",
+  "page": "Spotlight",
+  "group": "Window",
+  "min": 4,
+  "max": 16,
+  "step": 1
+ },
+ {
+  "key": "spotPosition",
+  "type": "choice",
+  "default": "upper",
+  "label": "Position",
+  "help": "",
+  "keywords": "",
+  "page": "Spotlight",
+  "group": "Window",
+  "options": [
+   "top",
+   "upper",
+   "middle"
+  ],
+  "optionLabels": [
+   "Top",
+   "Upper third",
+   "Middle"
+  ]
+ },
+ {
+  "key": "spotGrid",
+  "type": "bool",
+  "default": true,
+  "label": "Show all apps when it's empty",
+  "help": "",
+  "keywords": "launcher menu grid",
+  "page": "Spotlight",
+  "group": "Window"
+ },
+ {
+  "key": "ccWidth",
+  "type": "int",
+  "default": 400,
+  "label": "Width",
+  "help": "",
+  "keywords": "size",
+  "page": "Control centre",
+  "group": "Panel",
+  "min": 320,
+  "max": 560,
+  "step": 20,
+  "unit": "px"
+ },
+ {
+  "key": "ccTiles",
+  "type": "list",
+  "default": [
+   "wifi",
+   "bluetooth",
+   "focus",
+   "dark",
+   "night",
+   "awake",
+   "mic",
+   "tiling"
+  ],
+  "label": "Buttons",
+  "help": "In order. Remove one to hide it.",
+  "keywords": "tiles toggles quick settings",
+  "page": "Control centre",
+  "group": "Panel"
+ },
+ {
+  "key": "ccMedia",
+  "type": "bool",
+  "default": true,
+  "label": "Music",
+  "help": "",
+  "keywords": "player",
+  "page": "Control centre",
+  "group": "Panel"
+ },
+ {
+  "key": "ccTray",
+  "type": "bool",
+  "default": true,
+  "label": "Background apps",
+  "help": "",
+  "keywords": "system tray icons",
+  "page": "Control centre",
+  "group": "Panel"
+ },
+ {
+  "key": "ccStats",
+  "type": "bool",
+  "default": false,
+  "label": "Processor and memory",
+  "help": "",
+  "keywords": "cpu ram",
+  "page": "Control centre",
+  "group": "Panel"
+ },
+ {
+  "key": "notifPopups",
+  "type": "bool",
+  "default": true,
+  "label": "Show popups",
+  "help": "",
+  "keywords": "alerts",
+  "page": "Notifications",
+  "group": "Popups"
+ },
+ {
+  "key": "notifSeconds",
+  "type": "int",
+  "default": 6,
+  "label": "Time on screen",
+  "help": "",
+  "keywords": "timeout duration",
+  "page": "Notifications",
+  "group": "Popups",
+  "min": 2,
+  "max": 20,
+  "step": 1,
+  "unit": "s"
+ },
+ {
+  "key": "notifPosition",
+  "type": "choice",
+  "default": "pill",
+  "label": "Where they appear",
+  "help": "",
+  "keywords": "corner",
+  "page": "Notifications",
+  "group": "Popups",
+  "options": [
+   "pill",
+   "topright",
+   "bottomright"
+  ],
+  "optionLabels": [
+   "Out of the pill",
+   "Top right",
+   "Bottom right"
+  ]
+ },
+ {
+  "key": "focusCritical",
+  "type": "bool",
+  "default": true,
+  "label": "Let urgent ones through",
+  "help": "",
+  "keywords": "do not disturb dnd",
+  "page": "Notifications",
+  "group": "Focus mode"
+ },
+ {
+  "key": "focusFullscreen",
+  "type": "bool",
+  "default": true,
+  "label": "Turn on for full-screen apps",
+  "help": "",
+  "keywords": "do not disturb dnd game",
+  "page": "Notifications",
+  "group": "Focus mode"
+ },
+ {
+  "key": "focusHours",
+  "type": "text",
+  "default": "",
+  "label": "Every day between",
+  "help": "Like 22:00-07:00. Leave empty for off.",
+  "keywords": "do not disturb dnd schedule night",
+  "page": "Notifications",
+  "group": "Focus mode"
+ },
+ {
+  "key": "widgets",
+  "type": "bool",
+  "default": false,
+  "label": "Show widgets",
+  "help": "Right-click the desktop to arrange them.",
+  "keywords": "clock weather",
+  "page": "Desktop",
+  "group": "Widgets"
+ },
+ {
+  "key": "widgetLayout",
+  "type": "json",
+  "default": [
+   {
+    "type": "clock",
+    "x": 0.05,
+    "y": 0.1
+   },
+   {
+    "type": "calendar",
+    "x": 0.05,
+    "y": 0.36
+   },
+   {
+    "type": "system",
+    "x": 0.05,
+    "y": 0.66
+   }
+  ],
+  "label": "Widget layout",
+  "help": "",
+  "keywords": "",
+  "page": "Desktop",
+  "group": "Widgets",
+  "hidden": true
+ },
+ {
+  "key": "desktopIcons",
+  "type": "bool",
+  "default": false,
+  "label": "Show files from the Desktop folder",
+  "help": "",
+  "keywords": "icons folder",
+  "page": "Desktop",
+  "group": "Files"
+ },
+ {
+  "key": "snapAssist",
+  "type": "bool",
+  "default": true,
+  "label": "Snap Assist",
+  "help": "Drag a window to an edge and choose what fills the rest.",
+  "keywords": "split half tile",
+  "page": "Windows",
+  "group": "Snapping"
+ },
+ {
+  "key": "tilingLayout",
+  "type": "choice",
+  "default": "dwindle",
+  "label": "Tiling layout",
+  "help": "Super+Shift+T turns tiling on for the workspace you are in.",
+  "keywords": "tile i3 hyprland",
+  "page": "Windows",
+  "group": "Tiling",
+  "options": [
+   "dwindle",
+   "master",
+   "columns"
+  ],
+  "optionLabels": [
+   "Spiral",
+   "One big, rest stacked",
+   "Columns"
+  ]
+ },
+ {
+  "key": "tilingGap",
+  "type": "int",
+  "default": 10,
+  "label": "Gap between tiled windows",
+  "help": "",
+  "keywords": "space margin",
+  "page": "Windows",
+  "group": "Tiling",
+  "min": 0,
+  "max": 40,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "titleButtons",
+  "type": "choice",
+  "default": "right",
+  "label": "Window buttons",
+  "help": "",
+  "keywords": "close minimise maximise titlebar",
+  "page": "Windows",
+  "group": "Windows",
+  "options": [
+   "left",
+   "right"
+  ],
+  "optionLabels": [
+   "Left",
+   "Right"
+  ]
+ },
+ {
+  "key": "titleHeight",
+  "type": "int",
+  "default": 34,
+  "label": "Title bar height",
+  "help": "",
+  "keywords": "decoration",
+  "page": "Windows",
+  "group": "Windows",
+  "min": 22,
+  "max": 48,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "gestures",
+  "type": "bool",
+  "default": true,
+  "label": "Three-finger swipes",
+  "help": "Left and right change workspace, up shows all windows.",
+  "keywords": "touchpad trackpad",
+  "page": "Windows",
+  "group": "Gestures"
+ },
+ {
+  "key": "lockStyle",
+  "type": "choice",
+  "default": "center",
+  "label": "Lock screen",
+  "help": "",
+  "keywords": "theme custom",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "options": [
+   "center",
+   "corner",
+   "poster",
+   "minimal",
+   "terminal",
+   "custom"
+  ],
+  "optionLabels": [
+   "Centred",
+   "Corner",
+   "Poster",
+   "Minimal",
+   "Terminal",
+   "My own"
+  ]
+ },
+ {
+  "key": "lockCustom",
+  "type": "text",
+  "default": "",
+  "label": "My lock screen's folder name",
+  "help": "From ~/.local/share/bismuth/lockscreens.",
+  "keywords": "qml custom theme",
+  "page": "Lock and login",
+  "group": "Lock screen"
+ },
+ {
+  "key": "lockWallpaper",
+  "type": "file",
+  "default": "",
+  "label": "Lock screen picture",
+  "help": "Leave empty to use the desktop wallpaper.",
+  "keywords": "background image",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "filter": "Images (*.png *.jpg *.jpeg *.webp)"
+ },
+ {
+  "key": "lockBlur",
+  "type": "int",
+  "default": 24,
+  "label": "Blur the picture",
+  "help": "",
+  "keywords": "background",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "min": 0,
+  "max": 64,
+  "step": 4,
+  "unit": "px"
+ },
+ {
+  "key": "lockDim",
+  "type": "int",
+  "default": 30,
+  "label": "Darken the picture",
+  "help": "",
+  "keywords": "background",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "min": 0,
+  "max": 80,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "lockMessage",
+  "type": "text",
+  "default": "",
+  "label": "Message",
+  "help": "Shown under the clock.",
+  "keywords": "text greeting",
+  "page": "Lock and login",
+  "group": "Lock screen"
+ },
+ {
+  "key": "lockMedia",
+  "type": "bool",
+  "default": true,
+  "label": "Music controls",
+  "help": "",
+  "keywords": "player",
+  "page": "Lock and login",
+  "group": "Lock screen"
+ },
+ {
+  "key": "lockClockSize",
+  "type": "int",
+  "default": 96,
+  "label": "Clock size",
+  "help": "",
+  "keywords": "time",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "min": 32,
+  "max": 240,
+  "step": 4,
+  "unit": "px"
+ },
+ {
+  "key": "lockAfter",
+  "type": "int",
+  "default": 10,
+  "label": "Lock after",
+  "help": "0 never locks by itself.",
+  "keywords": "timeout idle",
+  "page": "Lock and login",
+  "group": "Lock screen",
+  "min": 0,
+  "max": 60,
+  "step": 1,
+  "unit": "min"
+ },
+ {
+  "key": "projectFolder",
+  "type": "folder",
+  "default": "~/Projects",
+  "label": "Projects folder",
+  "help": "",
+  "keywords": "code directory",
+  "page": "Projects",
+  "group": "Projects"
+ },
+ {
+  "key": "projectAutosave",
+  "type": "bool",
+  "default": true,
+  "label": "Remember the layout when I leave",
+  "help": "Saves window places when you close a project.",
+  "keywords": "session workspace",
+  "page": "Projects",
+  "group": "Projects"
+ },
+ {
+  "key": "projectServers",
+  "type": "bool",
+  "default": true,
+  "label": "Start dev servers again",
+  "help": "Only commands you allowed for that project.",
+  "keywords": "npm run",
+  "page": "Projects",
+  "group": "Projects"
+ },
+ {
+  "key": "recentApps",
+  "type": "bool",
+  "default": true,
+  "label": "Put apps I use most first",
+  "help": "Counted on this computer only.",
+  "keywords": "history usage",
+  "page": "Privacy",
+  "group": "Privacy"
+ },
+ {
+  "key": "weather",
+  "type": "bool",
+  "default": false,
+  "label": "Weather in the widget",
+  "help": "Asks open-meteo.com for the place you type. Nothing else in Bismuth goes online.",
+  "keywords": "internet forecast",
+  "page": "Privacy",
+  "group": "Privacy"
+ },
+ {
+  "key": "weatherPlace",
+  "type": "text",
+  "default": "",
+  "label": "Place for the weather",
+  "help": "Latitude and longitude, like 53.35,-6.26.",
+  "keywords": "location city",
+  "page": "Privacy",
+  "group": "Privacy"
+ }
+]

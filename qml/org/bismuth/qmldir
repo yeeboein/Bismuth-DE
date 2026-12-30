@@ -1,0 +1,12 @@
+module org.bismuth
+plugin bismuthplugin
+classname BismuthPlugin
+singleton Theme 1.0 Theme.qml
+Label 1.0 Label.qml
+Icon 1.0 Icon.qml
+FocusRing 1.0 FocusRing.qml
+Panel 1.0 Panel.qml
+Button 1.0 Button.qml
+Slider 1.0 Slider.qml
+Switch 1.0 Switch.qml
+Field 1.0 Field.qml

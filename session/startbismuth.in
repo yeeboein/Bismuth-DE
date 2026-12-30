@@ -1,0 +1,45 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Starts a Bismuth session: KDE's session and window engine, with Bismuth's shell where Plasma's would be.
+# Nothing here changes a normal Plasma login: what is swapped only exists while this session runs.
+set -u
+
+share="@BISMUTH_DATA@"
+run="${XDG_RUNTIME_DIR:?There is no XDG_RUNTIME_DIR; start Bismuth from the login screen.}/systemd/user"
+
+export XDG_CURRENT_DESKTOP=KDE              # so KDE apps, portals and settings know where they are
+export XDG_SESSION_DESKTOP=bismuth
+export DESKTOP_SESSION=bismuth
+export XDG_SESSION_TYPE=wayland
+export PLASMA_DEFAULT_SHELL=org.bismuth.shell   # where the screen locker finds its screen
+export XDG_CONFIG_DIRS="$share/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+
+# KDE starts "plasma-plasmashell.service"; for this session that name means Bismuth.
+mkdir -p "$run/plasma-plasmashell.service.d"
+cat > "$run/plasma-plasmashell.service.d/bismuth.conf" <<UNIT
+[Unit]
+Description=Bismuth shell
+StartLimitIntervalSec=30s
+StartLimitBurst=6
+
+[Service]
+ExecStart=
+ExecStart=@KDE_INSTALL_FULL_BINDIR@/bismuth-shell
+Restart=on-failure
+RestartSec=300ms
+UNIT
+
+cleanup() {
+    rm -f "$run/plasma-plasmashell.service.d/bismuth.conf"
+    rmdir "$run/plasma-plasmashell.service.d" 2>/dev/null
+    systemctl --user daemon-reload 2>/dev/null
+    systemctl --user unset-environment PLASMA_DEFAULT_SHELL 2>/dev/null
+}
+trap cleanup EXIT
+trap 'exit 143' TERM HUP INT
+
+systemctl --user daemon-reload
+systemctl --user import-environment XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION XDG_SESSION_TYPE PLASMA_DEFAULT_SHELL XDG_CONFIG_DIRS
+
+startplasma-wayland &
+wait $!

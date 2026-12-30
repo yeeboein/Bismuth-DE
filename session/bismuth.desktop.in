@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Bismuth
+Comment=A calm, fast desktop on KDE's window engine
+Exec=@KDE_INSTALL_FULL_BINDIR@/startbismuth
+TryExec=@KDE_INSTALL_FULL_BINDIR@/startbismuth
+DesktopNames=KDE
+Type=Application
