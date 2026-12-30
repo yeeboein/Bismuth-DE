@@ -57,7 +57,7 @@ Item {
         function onSucceeded() { Qt.quit(); }
         function onInfoMessageChanged() { if (authenticator.infoMessage) state.error = authenticator.infoMessage; }
         function onErrorMessageChanged() { if (authenticator.errorMessage) state.error = authenticator.errorMessage; }
-        function onPromptForSecretChanged() { state.busy = false; }
+        function onPromptForSecretChanged() { if (root.waiting) root.sendWaiting(); else state.busy = false; }
     }
     property string waiting: ""
     Timer {
@@ -65,10 +65,12 @@ Item {
         interval: 3000
         onTriggered: {
             authenticator.startAuthenticating();
-            if (root.waiting) send.start();
+            late.start();
         }
     }
-    Timer { id: send; interval: 60; repeat: true; onTriggered: if (authenticator.hadPrompt) { stop(); const p = root.waiting; root.waiting = ""; authenticator.respond(p); } }
+    // Normally the new prompt sends it. This is only so that a prompt that says nothing can't hold it back for ever.
+    Timer { id: late; interval: 1500; onTriggered: if (root.waiting) root.sendWaiting(); }
+    function sendWaiting() { const p = root.waiting; root.waiting = ""; authenticator.respond(p); }
     Timer {
         interval: 1000; repeat: true; running: true
         onTriggered: state.now = new Date()

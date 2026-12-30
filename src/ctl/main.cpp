@@ -129,6 +129,10 @@ int main(int argc, char **argv)
         QFile f;
         return f.open(stdout, QIODevice::WriteOnly) && Wallpaper::bootStep(a[1].toInt(), QColor::fromString(a[2])).save(&f, "PNG") ? 0 : 1;
     }
+    if (cmd == u"wallpaper-image" && a.size() == 4 && QColor::isValidColorName(a[2])) {   // the login screen's first picture
+        QFile f;
+        return f.open(stdout, QIODevice::WriteOnly) && Wallpaper::render(a[1], QColor::fromString(a[2]), a[3] != u"light", {1920, 1080}).save(&f, "PNG", 60) ? 0 : 1;
+    }
     if (cmd == u"look") {
         if (a.size() == 1) {
             out << Bismuth::look()->code() << '\n';

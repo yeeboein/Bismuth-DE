@@ -65,6 +65,8 @@ Rectangle {
                 Chip {
                     required property string name
                     required property string realName
+                    required property int index
+                    Component.onCompleted: if (!user.text && index === 0) user.text = name
                     label: realName || name
                     border { width: user.text === name ? 2 : 0; color: root.accent }
                     onClicked: { user.text = name; password.forceActiveFocus(); }
@@ -85,6 +87,7 @@ Rectangle {
                 text: userModel.lastUser
                 KeyNavigation.tab: password
                 Accessible.name: qsTr("User name")
+                Txt { anchors.verticalCenter: parent.verticalCenter; visible: !user.text; text: qsTr("Name"); color: root.soft }
             }
         }
         Box {

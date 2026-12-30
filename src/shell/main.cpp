@@ -4,6 +4,10 @@
 #include "projects.h"
 #include "shell.h"
 #include "system.h"
+#include <cstdlib>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <QAction>
 #include <QApplication>
 #include <QDBusConnection>
@@ -18,6 +22,9 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+#ifdef __GLIBC__
+    mallopt(M_ARENA_MAX, 2);   // one per thread would hold on to a lot of memory
+#endif
     // Layer-shell panels exist on Wayland only.
     if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
         qputenv("QT_QPA_PLATFORM", "wayland");

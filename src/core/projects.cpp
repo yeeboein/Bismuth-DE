@@ -459,7 +459,7 @@ void Projects::launch(const QString &id, const QString &desktop)
     const auto until = QDateTime::currentDateTime().addSecs(60);
     for (const auto &v : std::as_const(windows)) {
         const QJsonObject w = v.toObject();
-        m_expected.append({w, desktop, until});
+        m_expected.append({w, desktop, until, {}});
         start(w, p);
     }
     p.remove(u"id"_s);
@@ -506,6 +506,7 @@ void Projects::start(const QJsonObject &w, const QJsonObject &project)
             cmd << u"--separate"_s << u"--workdir"_s << dir;
         if (!line.isEmpty())
             cmd << u"-e"_s << u"bash"_s << u"-c"_s << line;
+        m_expected.last().command = cmd.mid(1);
         Launcher::run(cmd, dir);
         return;
     }
@@ -532,6 +533,7 @@ void Projects::start(const QJsonObject &w, const QJsonObject &project)
         cmd << fresh[app];
         for (const auto &a : w[u"args"].toArray())
             cmd << a.toString();
+        m_expected.last().command = cmd.mid(1);
         Launcher::run(cmd, dir);
         return;
     }
@@ -552,13 +554,21 @@ QString Projects::preferredEditor()
 
 QString Projects::claim(const QString &app, int pid)
 {
-    Q_UNUSED(pid)
     const auto now = QDateTime::currentDateTime();
     m_expected.removeIf([&](const Expected &e) { return e.until < now; });
+    const auto command = ProcInfo::commandLine(pid).mid(1);
+    qsizetype found = -1;
     for (qsizetype i = 0; i < m_expected.size(); ++i) {
         if (m_expected[i].window[u"app"].toString().compare(app, Qt::CaseInsensitive) != 0)
             continue;
-        const Expected e = m_expected.takeAt(i);
+        const bool exact = !m_expected[i].command.isEmpty() && m_expected[i].command == command;
+        if (found < 0 || exact)
+            found = i;
+        if (exact)
+            break;
+    }
+    if (found >= 0) {
+        const Expected e = m_expected.takeAt(found);
         return QString::fromUtf8(QJsonDocument(QJsonObject{{u"desktop"_s, e.desktop}, {u"rect"_s, e.window[u"rect"]}, {u"maximized"_s, e.window[u"maximized"]}, {u"minimized"_s, e.window[u"minimized"]}}).toJson(QJsonDocument::Compact));
     }
     return {};

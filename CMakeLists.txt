@@ -59,6 +59,19 @@ install(DIRECTORY kwin/effects/ DESTINATION ${KDE_INSTALL_DATADIR}/kwin-wayland/
 install(DIRECTORY lockscreen/org.bismuth.shell DESTINATION ${KDE_INSTALL_DATADIR}/plasma/shells)
 install(DIRECTORY login/sddm/bismuth DESTINATION ${KDE_INSTALL_DATADIR}/sddm/themes)
 install(DIRECTORY login/plymouth/bismuth DESTINATION ${KDE_INSTALL_DATADIR}/plymouth/themes)
+# The boot screen's pictures, in the default accent. bismuth-system-look draws them again in yours.
+foreach(n RANGE 1 5)
+    add_custom_command(OUTPUT step${n}.png
+        COMMAND ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=offscreen sh -c "$<TARGET_FILE:bismuth-ctl> boot-image ${n} '#3fb8a9' > step${n}.png"
+        DEPENDS bismuth-ctl VERBATIM)
+    list(APPEND steps ${CMAKE_BINARY_DIR}/step${n}.png)
+endforeach()
+add_custom_command(OUTPUT default.png
+    COMMAND ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=offscreen sh -c "$<TARGET_FILE:bismuth-ctl> wallpaper-image crystal '#3fb8a9' dark > default.png"
+    DEPENDS bismuth-ctl VERBATIM)
+add_custom_target(boot-images ALL DEPENDS ${steps} ${CMAKE_BINARY_DIR}/default.png)
+install(FILES ${CMAKE_BINARY_DIR}/default.png DESTINATION ${KDE_INSTALL_DATADIR}/sddm/themes/bismuth)
+install(FILES ${steps} DESTINATION ${KDE_INSTALL_DATADIR}/plymouth/themes/bismuth)
 install(DIRECTORY session/xdg DESTINATION ${KDE_INSTALL_DATADIR}/bismuth)
 
 configure_file(session/startbismuth.in startbismuth @ONLY)

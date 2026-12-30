@@ -55,7 +55,11 @@ Window {
     }
 
     MouseArea { anchors.fill: parent; onPressed: win.hide() }
-    Loader { id: more; active: Config.spotKRunner; source: "KRunner.qml"; onLoaded: item.query = Qt.binding(() => /^[>:]/.test(field.text) || win.saving ? "" : field.text) }
+    // KDE's search brings a lot of plugins, so it is loaded by the first letter and let go a minute after closing.
+    property bool searching: false
+    Timer { interval: 60000; running: !win.visible && win.searching; onTriggered: win.searching = false }
+    Connections { target: field; function onTextChanged() { if (field.text) win.searching = true; } }
+    Loader { id: more; active: Config.spotKRunner && win.searching; source: "KRunner.qml"; onLoaded: item.query = Qt.binding(() => /^[>:]/.test(field.text) || win.saving ? "" : field.text) }
 
     Panel {
         id: panel

@@ -12,7 +12,7 @@ Window {
     color: Theme.bg
     width: screen.width
     height: screen.height
-    readonly property bool main: screen === Application.screens[0]
+    readonly property bool main: screen.name === Application.screens[0]?.name   // the objects themselves are never the same
     readonly property bool editing: Services.editWidgets && main
     LayerShell.Window.scope: "desktop"
     LayerShell.Window.layer: LayerShell.Window.LayerBackground
@@ -20,22 +20,36 @@ Window {
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: editing || Config.desktopIcons ? LayerShell.Window.KeyboardInteractivityOnDemand : LayerShell.Window.KeyboardInteractivityNone
 
-    Image {
-        id: old
-        anchors.fill: parent
-        fillMode: now.fillMode
-        sourceSize: now.sourceSize
+    // Two pictures only while one fades into the other; afterwards the old one is let go.
+    readonly property string picture: "file://" + Look.wallpaper.split("/").map(encodeURIComponent).join("/")
+    property Image shown: first
+    readonly property Image spare: shown === first ? second : first
+    onPictureChanged: change()
+    Component.onCompleted: change()
+    function change() {
+        if (fade.running) fade.complete();
+        if (shown.source.toString() !== picture) spare.source = picture;
     }
-    Image {
-        id: now
+    component Picture: Image {
+        id: self
         anchors.fill: parent
-        source: "file://" + Look.wallpaper.split("/").map(encodeURIComponent).join("/")
+        z: win.spare === self ? 1 : 0
+        opacity: 0
         sourceSize: Config.wallpaperFill === "crop" ? Qt.size(win.width * Screen.devicePixelRatio, 0) : undefined
         asynchronous: true
         cache: false
         fillMode: ({ crop: Image.PreserveAspectCrop, fit: Image.PreserveAspectFit, tile: Image.Tile, center: Image.Pad })[Config.wallpaperFill]
-        onStatusChanged: if (status === Image.Ready) { fade.restart(); }
-        NumberAnimation on opacity { id: fade; from: Theme.duration ? 0 : 1; to: 1; duration: Theme.duration * 2; onFinished: old.source = now.source }
+        onStatusChanged: if (status === Image.Ready && win.spare === self) { fade.target = self; fade.restart(); }
+    }
+    Item {
+        anchors.fill: parent
+        Picture { id: first }
+        Picture { id: second }
+    }
+    NumberAnimation {
+        id: fade
+        property: "opacity"; from: 0; to: 1; duration: Theme.duration * 2
+        onFinished: { const before = win.shown; win.shown = target; before.source = ""; before.opacity = 0; }
     }
     TapHandler {
         acceptedButtons: Qt.RightButton

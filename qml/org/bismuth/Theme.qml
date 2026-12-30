@@ -4,6 +4,13 @@ import QtQuick
 
 // One place for colours, corners, type and timing. Nothing in Bismuth picks its own.
 QtObject {
+    id: root
+    // Folder and app icons are drawn in the accent too. They're asked for again once KDE's colours have changed.
+    property bool freshIcons: true
+    readonly property string iconLook: String(c.accent) + Look.dark + Config.iconTheme
+    onIconLookChanged: iconWait.restart()
+    property Timer iconWait: Timer { interval: 900; onTriggered: { root.freshIcons = false; Qt.callLater(() => root.freshIcons = true); } }
+
     readonly property var c: Look.colors
     readonly property color bg: c.bg
     readonly property color surface: c.surface

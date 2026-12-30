@@ -61,6 +61,7 @@ private:
         QJsonObject window;
         QString desktop;
         QDateTime until;
+        QStringList command;   // how it was started, to tell two terminals apart
     };
     Config *m_config;
     QList<Expected> m_expected;

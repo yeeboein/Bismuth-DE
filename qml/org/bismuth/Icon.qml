@@ -16,7 +16,7 @@ Item {
     Primitives.Icon {
         anchors.fill: parent
         visible: !root.emoji
-        source: root.emoji ? "" : root.source
+        source: root.emoji || !Theme.freshIcons ? "" : root.source
         fallback: "application-x-executable"
         isMask: root.mono
         color: root.mono ? root.color : "transparent"

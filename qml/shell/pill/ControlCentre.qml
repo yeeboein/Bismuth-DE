@@ -190,7 +190,7 @@ FocusScope {
                     name: qsTr("Position in the song")
                     value: Services.media?.length ? Services.media.position / Services.media.length : 0
                     onMoved: v => Services.media.seek(v)
-                    Timer { interval: 1000; repeat: true; running: parent.visible && (Services.media?.playing ?? false); onTriggered: Services.media.refresh() }
+                    Timer { interval: 1000; repeat: true; running: root.visible && (Services.media?.playing ?? false); onTriggered: Services.media.refresh() }
                 }
             }
             Repeater {   // timers
