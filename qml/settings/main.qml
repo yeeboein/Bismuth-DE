@@ -15,14 +15,25 @@ Window {
     color: Theme.bg
 
     readonly property var schema: Config.schema()
-    readonly property var icons: ({ "Look": "draw-brush", "Motion": "media-playback-start", "Wallpaper": "viewimage", "Dock": "view-list-icons", "Pill": "clock", "Spotlight": "search",
-        "Control centre": "configure", "Notifications": "notifications", "Desktop": "user-desktop", "Windows": "window", "Lock and login": "system-lock-screen", "Projects": "code-context", "Privacy": "view-hidden" })
+    readonly property var distro: Config.distro()
+    readonly property var icons: ({ "Layout": "grid-rectangular", "Look": "draw-brush", "Colours": "color-picker", "Terminal": "dialog-scripts", "Motion": "media-playback-start", "Wallpaper": "viewimage",
+        "Dock": "view-list-icons", "Status and clock": "clock", "Spotlight": "search", "Control centre": "configure", "Notifications": "notifications", "Desktop": "user-desktop",
+        "Borders and title bars": "window", "Window behaviour": "window-duplicate", "Tiling": "view-split-left-right", "Effects": "draw-star", "Apps": "view-app-grid-symbolic", "Keyboard and night light": "input-keyboard",
+        "Power": "system-shutdown", "Lock and login": "system-lock-screen", "Projects": "code-context", "Privacy": "view-hidden", "KDE": "applications-system", "History": "edit-undo-history" })
+    function iconOf(name) { return distro.pages.find(p => p.name === name)?.icon ?? icons[name] ?? "configure"; }
     readonly property var pages: {
-        const out = [];
-        for (const s of schema) if (!s.hidden && !out.includes(s.page)) out.push(s.page);
-        return out;
+        const out = [], own = distro.pages, skip = distro.hiddenPages;
+        for (const s of schema) if (!s.hidden && !out.includes(s.page) && !own.some(p => p.name === s.page)) out.push(s.page);
+        // An operating system's pages go where it asked for, or at the end.
+        for (const p of own) {
+            const at = out.indexOf(p.after);
+            if (!out.includes(p.name)) at < 0 ? out.push(p.name) : out.splice(at + 1, 0, p.name);
+        }
+        return out.filter(p => !skip.includes(p));
     }
-    property string page: "Look"
+    readonly property var extras: ["KDE", "History"].filter(p => !distro.hiddenPages.includes(p))
+    readonly property var distroPage: distro.pages.find(p => p.name === page) ?? null
+    property string page: pages[0] ?? "KDE"
     property string target: ""        // a setting to jump to
     readonly property bool searching: search.text.trim() !== ""
 
@@ -30,7 +41,7 @@ Window {
         if (!to) return;
         search.text = "";
         const s = schema.find(s => s.key === to);
-        page = s ? s.page : pages.find(p => p.toLowerCase() === to.toLowerCase()) ?? (["KDE", "History"].includes(to) ? to : page);
+        page = s ? s.page : pages.find(p => p.toLowerCase() === to.toLowerCase()) ?? (extras.includes(to) ? to : page);
         target = s ? to : "";
     }
     Component.onCompleted: { go(startPage); search.input.forceActiveFocus(); }
@@ -58,8 +69,9 @@ Window {
             height: win.height - y - 32
             clip: true
             activeFocusOnTab: true
-            model: [...win.pages, "KDE", "History"]
+            model: [...win.pages, ...win.extras]
             currentIndex: model.indexOf(win.page)
+            onCurrentIndexChanged: Qt.callLater(() => positionViewAtIndex(currentIndex, ListView.Contain))
             Keys.onUpPressed: if (currentIndex > 0) win.go(model[currentIndex - 1])
             Keys.onDownPressed: if (currentIndex < count - 1) win.go(model[currentIndex + 1])
             Keys.onReturnPressed: nextItemInFocusChain(true).forceActiveFocus()
@@ -78,8 +90,8 @@ Window {
                     color: entry.on ? Theme.accent : hover.hovered ? Theme.hover : "transparent"
                     border { width: menu.activeFocus && entry.on ? 2 : 0; color: Theme.text }
                     readonly property color ink: entry.on ? Theme.onAccent : Theme.text
-                    Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; size: 18; mono: true; color: parent.ink; source: win.icons[entry.modelData] ?? (entry.modelData === "KDE" ? "applications-system" : "edit-undo-history") }
-                    Label { x: 42; anchors.verticalCenter: parent.verticalCenter; color: parent.ink; text: entry.modelData === "KDE" ? qsTr("Computer") : entry.modelData; font.weight: entry.on ? Font.DemiBold : Font.Normal }
+                    Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; size: 18; mono: true; color: parent.ink; source: win.iconOf(entry.modelData) }
+                    Label { x: 42; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; color: parent.ink; text: entry.modelData === "KDE" ? qsTr("Computer") : entry.modelData; font.weight: entry.on ? Font.DemiBold : Font.Normal }
                     HoverHandler { id: hover }
                     TapHandler { onTapped: win.go(entry.modelData) }
                 }
@@ -137,6 +149,23 @@ Window {
             width: Math.min(flick.width - 48, 760)
             spacing: 18
 
+            Note {
+                visible: !win.searching && !Look.ownTheme && ["Look", "Colours", "Terminal"].includes(win.page)
+                text: qsTr("Colours, fonts and icons are KDE's now, so most of this page waits.")
+                button: qsTr("Use Bismuth's"); onClicked: Config.set("theme", "bismuth")
+            }
+            Note {
+                visible: !win.searching && !Look.ownFrames && win.page === "Borders and title bars"
+                text: qsTr("Window frames are KDE's now. Everything on this page works with Bismuth's.")
+                button: qsTr("Use Bismuth's"); onClicked: Config.set("frames", "bismuth")
+            }
+            Note {
+                visible: !win.searching && Look.kdeLayout && (["Status and clock", "Control centre", "Notifications", "Desktop", "Wallpaper"].includes(win.page) || win.page === "Dock" && !Config.kdeDock)
+                text: qsTr("This belongs to the dock layout. In the KDE layout, right-click the panel or the desktop to change it.")
+                button: win.page === "Dock" ? qsTr("Show the dock too") : ""; onClicked: Config.set("kdeDock", true)
+            }
+            Loader { width: parent.width; active: !win.searching && win.page === "Layout"; visible: active; source: "LayoutCard.qml" }
+            Loader { width: parent.width; active: !win.searching && win.distroPage !== null; visible: active; source: "DistroPage.qml"; onLoaded: item.page = Qt.binding(() => win.distroPage ?? {}) }
             Loader { width: parent.width; active: !win.searching && win.page === "Look"; visible: active; source: "LookCard.qml" }
             Loader { width: parent.width; active: !win.searching && win.page === "KDE"; visible: active; source: "Computer.qml" }
             Loader { width: parent.width; active: !win.searching && win.page === "History"; visible: active; source: "History.qml" }
@@ -146,7 +175,7 @@ Window {
                     const list = win.searching ? Config.search(search.text.trim()) : win.schema.filter(s => s.page === win.page);
                     const groups = [];
                     for (const s of list) {
-                        if (s.hidden) continue;
+                        if (s.hidden || win.distro.hiddenPages.includes(s.page)) continue;
                         const name = win.searching ? s.page : s.group;
                         let g = groups.find(g => g.name === name);
                         if (!g) groups.push(g = { name: name, items: [] });

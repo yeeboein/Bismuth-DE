@@ -30,12 +30,14 @@ QtObject {
     property bool glass: true     // off where the compositor can't blur: see-through without blur is unreadable
 
     readonly property int radius: Config.cornerRadius
+    readonly property int border: Config.borderWidth
+    readonly property color borderColor: Config.borderColor !== "" ? Config.borderColor : Qt.alpha(line, 0.8)
     readonly property int radiusInner: Math.max(0, Math.round(radius * 0.65))   // things inside a panel
     readonly property int duration: Look.duration
     readonly property int easing: Easing.OutCubic
 
-    readonly property string font: Config.fontFamily
-    readonly property real size: Config.fontSize
+    readonly property string font: Look.fontFamily
+    readonly property real size: Look.fontSize
     readonly property int row: Math.round(size * 4)   // height of a comfortable line of controls
 
     // Corners of something inside a panel: a little tighter, but still clearly the same shape.

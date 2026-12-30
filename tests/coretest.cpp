@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config.h"
+#include "kdestore.h"
 #include "look.h"
 #include "maths.h"
 #include "procinfo.h"
 #include "wallpaper.h"
+#include <KConfig>
+#include <KConfigGroup>
+#include <QDir>
+#include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -93,6 +98,149 @@ private Q_SLOTS:
         QCOMPARE(lb.code(), code);
         QVERIFY(b.undo());   // a whole look is one change
         QCOMPARE(b.value(u"scheme"_s), b.defaultOf(u"scheme"_s));
+    }
+
+    // The code has a fixed number of bits for each setting: the largest values must still fit.
+    void lookCodeHoldsTheExtremes()
+    {
+        Config a(fresh()), b(fresh());
+        Look la(&a), lb(&b);
+        const auto keys = la.decode(la.code()).keys();
+        for (const char *end : {"max", "min"}) {
+            for (const auto &key : keys) {
+                const auto e = a.entry(key);
+                if (e[u"type"_s] == u"int"_s)
+                    QVERIFY(a.set(key, e[QLatin1StringView(end)]));
+                else if (e[u"type"_s] == u"choice"_s)
+                    QVERIFY(a.set(key, end == QLatin1StringView("max") ? e[u"options"_s].toStringList().last() : e[u"options"_s].toStringList().first()));
+            }
+            QVERIFY(lb.useCode(la.code()));
+            for (const auto &key : keys)
+                QCOMPARE(b.value(key), a.value(key));
+        }
+    }
+
+    void lookCodesFromTheFirstVersion()
+    {
+        Config c(fresh());
+        Look look(&c);
+        const auto v = look.decode(u"BI-3W4A-9C5C-G430-CC58-0GH2-R52"_s);
+        QVERIFY(!v.isEmpty());
+        QCOMPARE(v[u"accent"_s].toString(), u"#f08a4b"_s);
+        QCOMPARE(v[u"cornerRadius"_s].toInt(), 10);
+        QCOMPARE(v[u"titleHeight"_s].toInt(), 34);
+        for (const auto &key : v.keys())
+            QVERIFY2(!key.isEmpty() && !c.entry(key).isEmpty(), qPrintable(key));
+    }
+
+    // Settings that live in KDE's files: written there, read back, undone there.
+    void kdesOwnSettings()
+    {
+        const auto inFile = [](const char *group, const char *key) { return KConfigGroup(new KConfig(u"kwinrc"_s, KConfig::SimpleConfig), QLatin1StringView(group)).readEntry(key, QString()); };
+        const QString dir = fresh();
+        Config c(dir);
+        QCOMPARE(c.value(u"focusPolicy"_s).toString(), u"ClickToFocus"_s);
+        QVERIFY(c.set(u"focusPolicy"_s, u"FocusFollowsMouse"_s));
+        QCOMPARE(inFile("Windows", "FocusPolicy"), u"FocusFollowsMouse"_s);
+        QVERIFY(c.isChanged(u"focusPolicy"_s));
+        QVERIFY(c.set(u"edgeCorner"_s, 40));
+        QCOMPARE(inFile("Windows", "ElectricBorderCornerRatio"), u"0.4"_s);
+        QCOMPARE(c.value(u"edgeCorner"_s).toInt(), 40);
+        QVERIFY(c.undo());
+        QVERIFY(c.undo());
+        QCOMPARE(inFile("Windows", "FocusPolicy"), QString());
+        QCOMPARE(c.value(u"focusPolicy"_s).toString(), u"ClickToFocus"_s);
+        // Somebody changes it in System Settings
+        KConfig k(u"kwinrc"_s, KConfig::SimpleConfig);
+        KConfigGroup(&k, u"Windows"_s).writeEntry("ClickRaise", false);
+        k.sync();
+        c.reload();
+        QCOMPARE(c.value(u"clickRaise"_s).toBool(), false);
+    }
+
+    void whatAnOperatingSystemAdds()
+    {
+        const QString dir = fresh();
+        QDir().mkpath(dir);
+        const auto readFile = [](const QString &name) { QFile f(name); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+        const auto put = [&](const QString &name, const QByteArray &text) { QFile f(dir + u'/' + name); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(text); };
+        put(u"10-os.json"_s, readFile(QStringLiteral(TEST_DATA "/an-operating-system.json")).replace("DIR", dir.toUtf8()));
+        put(u"20-broken.json"_s, "{ not json");
+        qputenv("BISMUTH_DISTRO_DIRS", dir.toLocal8Bit());
+        Config c(fresh());
+        qunsetenv("BISMUTH_DISTRO_DIRS");
+        QCOMPARE(c.value(u"accent"_s).toString(), u"#112233"_s);
+        QVERIFY(!c.isChanged(u"accent"_s));
+        QCOMPARE(c.value(u"dockSize"_s), Config(fresh()).value(u"dockSize"_s));   // a silly default is ignored
+        QCOMPARE(c.settingsApp(), (QStringList{u"test-settings"_s, u"--now"_s}));
+        QVERIFY(!c.set(u"dockPosition"_s, u"left"_s));
+        QVERIFY(c.setMany({{u"dockPosition"_s, u"left"_s}, {u"dockZoom"_s, 10}}, u"look"_s));   // a look keeps the rest
+        QCOMPARE(c.value(u"dockPosition"_s).toString(), u"bottom"_s);
+        QCOMPARE(c.value(u"dockZoom"_s).toInt(), 10);
+        for (const auto &found : c.search(u"weather"_s))
+            QVERIFY(found.toMap()[u"key"_s] != u"weather"_s);
+        QCOMPARE(c.search(u"update by itself"_s).size(), 1);
+        QCOMPARE(c.distro()[u"looks"_s].toList().size(), 1);
+        QCOMPARE(c.distro()[u"about"_s].toMap()[u"name"_s].toString(), u"Test OS"_s);
+        QCOMPARE(c.distro()[u"pages"_s].toList().first().toMap()[u"actions"_s].toList().first().toMap()[u"command"_s].toStringList(), (QStringList{u"test-update"_s, u"--check"_s}));
+        QCOMPARE(c.value(u"testos.channel"_s).toString(), u"stable"_s);
+        QVERIFY(!c.set(u"testos.channel"_s, u"never"_s));
+        QVERIFY(c.set(u"testos.days"_s, 99));   // held to its limits
+        QCOMPARE(KConfigGroup(new KConfig(u"testosrc"_s, KConfig::SimpleConfig), u"Updates"_s).readEntry("Days", 0), 30);
+        QVERIFY(c.set(u"testos.auto"_s, true));
+        QTRY_VERIFY(QFile::exists(dir + u"/said"_s));
+        QFile said(dir + u"/said"_s);
+        QTRY_VERIFY(said.isOpen() ? said.seek(0) && said.size() > 0 : said.open(QIODevice::ReadOnly) && said.size() > 0);
+        QCOMPARE(said.readAll().trimmed(), "true");
+        QVERIFY(c.entry(u"x"_s).isEmpty());
+    }
+
+    // The settings app and the shell change different things at almost the same moment.
+    void twoProgramsAtOnce()
+    {
+        const QString dir = fresh();
+        Config a(dir), b(dir);
+        QVERIFY(a.set(u"accent"_s, u"#c2553d"_s));
+        QVERIFY(b.set(u"dockZoom"_s, 20));   // hasn't heard of the first change yet
+        QVERIFY(a.set(u"cornerRadius"_s, 4));
+        b.reset(u"accent"_s);
+        QVERIFY(a.set(u"dockGap"_s, 0));
+        Config c(dir);
+        QCOMPARE(c.value(u"accent"_s), c.defaultOf(u"accent"_s));
+        QCOMPARE(c.value(u"dockZoom"_s).toInt(), 20);
+        QCOMPARE(c.value(u"cornerRadius"_s).toInt(), 4);
+        QCOMPARE(c.value(u"dockGap"_s).toInt(), 0);
+        QVERIFY(b.undo());   // the last change, whoever made it
+        QCOMPARE(b.value(u"dockGap"_s), b.defaultOf(u"dockGap"_s));
+        QCOMPARE(b.value(u"cornerRadius"_s).toInt(), 4);
+    }
+
+    void eachColourCanBeChosen()
+    {
+        Config c(fresh());
+        Look look(&c);
+        const QColor before = look.color(u"raised"_s);
+        QVERIFY(c.set(u"colorRaised"_s, u"#123456"_s));
+        QCOMPARE(look.color(u"raised"_s), QColor(u"#123456"_s));
+        QVERIFY(c.set(u"colorRaised"_s, u""_s));
+        QCOMPARE(look.color(u"raised"_s), before);
+        // A light background of one's own: the accent text has to follow it.
+        QVERIFY(c.set(u"colorBg"_s, u"#ffffff"_s));
+        QVERIFY(contrast(look.color(u"accentText"_s), QColor(Qt::white)) >= 4.5);
+    }
+
+    void layoutsBringTheirTheme()
+    {
+        Config c(fresh());
+        Look look(&c);
+        QVERIFY(look.ownTheme() && look.ownFrames() && !look.kdeLayout());
+        QVERIFY(c.setMany(look.layoutSettings(u"kde"_s), u"KDE"_s));
+        QVERIFY(look.kdeLayout() && !look.ownTheme() && !look.ownFrames());
+        QCOMPARE(c.value(u"lockStyle"_s).toString(), u"kde"_s);
+        QVERIFY(c.set(u"frames"_s, u"bismuth"_s));   // KDE's desktop with Bismuth's borders
+        QVERIFY(look.ownFrames() && !look.ownTheme());
+        QVERIFY(c.setMany(look.layoutSettings(u"dock"_s), u"Dock"_s));
+        QCOMPARE(c.value(u"lockStyle"_s), c.defaultOf(u"lockStyle"_s));
     }
 
     void mistypedLookCode()

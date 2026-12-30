@@ -6,26 +6,35 @@
 //   Super+Alt+Return            make this the main window
 // Dragging a window onto another swaps them; dragging an edge changes the split. Dialogs are left alone.
 
-let gap = 10, layout = "dwindle";
+let gap = 10, outer = 10, smart = false, layout = "dwindle", share0 = 0.55, first = false, borderless = false, automatic = false, never = [];
 const tiled = new Set();       // workspace ids
 const order = [];              // every ordinary window, oldest first
 const floating = new Set();    // windows taken out of the tiling
 const ratios = {};             // "workspace|screen" -> how each split is divided, 0.5 when missing
 const before = new Map();      // where a window was before it was tiled
-let busy = false;
+let busy = false, ready = false;
 
 function readSettings() {
     gap = Number(readConfig("gap", 10));
+    outer = Number(readConfig("outer", 10));
+    smart = yes(readConfig("smart", false));
     layout = String(readConfig("layout", "dwindle"));
+    share0 = Number(readConfig("master", 55)) / 100;
+    first = yes(readConfig("first", false));
+    borderless = yes(readConfig("borderless", false));
+    automatic = yes(readConfig("auto", false));
+    never = String(readConfig("float", "")).toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
 }
 
+const yes = v => v === true || String(v) === "true";
 const id = d => String(d.id);
 const key = w => String(w.internalId);
 const place = (d, o) => id(d) + "|" + o.name;
 const near = (a, b) => Math.abs(a - b) <= 3;
 
 function tileable(w) {
-    return w && !w.deleted && w.normalWindow && !w.transient && !w.specialWindow && !w.skipTaskbar && w.moveable && w.resizeable && !floating.has(key(w));
+    return w && !w.deleted && w.normalWindow && !w.transient && !w.specialWindow && !w.skipTaskbar && w.moveable && w.resizeable && !floating.has(key(w))
+        && !never.includes(String(w.resourceClass).toLowerCase()) && !never.includes(String(w.desktopFileName).toLowerCase());
 }
 
 function windowsOn(desktop, output) {
@@ -58,17 +67,29 @@ function columns(r, n) {
     return out;
 }
 
+function rows(r, n) {
+    const h = (r.height - gap * (n - 1)) / n, out = [];
+    for (let i = 0; i < n; i++) out.push(rect(r.x, r.y + i * (h + gap), r.width, h));
+    return out;
+}
+
+function grid(r, n) {
+    const across = Math.ceil(Math.sqrt(n)), down = Math.ceil(n / across), out = [];
+    rows(r, down).forEach((line, i) => out.push(...columns(line, i === down - 1 ? n - across * (down - 1) : across)));
+    return out;
+}
+
 function master(r, n, share) {
     if (n === 1) return [r];
-    const w = (r.width - gap) * (share[0] || 0.55), h = (r.height - gap * (n - 2)) / (n - 1);
+    const w = (r.width - gap) * (share[0] || share0), h = (r.height - gap * (n - 2)) / (n - 1);
     const out = [rect(r.x, r.y, w, r.height)];
     for (let i = 0; i < n - 1; i++) out.push(rect(r.x + w + gap, r.y + i * (h + gap), r.width - w - gap, h));
     return out;
 }
 
-function area(desktop, output) {
-    const a = workspace.clientArea(KWin.PlacementArea, output, desktop);
-    return rect(a.x + gap, a.y + gap, a.width - 2 * gap, a.height - 2 * gap);
+function area(desktop, output, alone) {
+    const a = workspace.clientArea(KWin.PlacementArea, output, desktop), g = alone && smart ? 0 : outer;
+    return rect(a.x + g, a.y + g, a.width - 2 * g, a.height - 2 * g);
 }
 
 function retile(desktop) {
@@ -78,11 +99,12 @@ function retile(desktop) {
         for (const output of workspace.screens) {
             const wins = windowsOn(desktop, output);
             if (!wins.length) continue;
-            const make = layout === "master" ? master : layout === "columns" ? columns : dwindle;
-            const rects = make(area(desktop, output), wins.length, ratios[place(desktop, output)] || []);
+            const make = { master, columns, rows, grid }[layout] || dwindle;
+            const rects = make(area(desktop, output, wins.length === 1), wins.length, ratios[place(desktop, output)] || []);
             wins.forEach((w, i) => {
                 if (!before.has(key(w))) before.set(key(w), rect(w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height));
                 w.setMaximize(false, false);
+                bare(w, borderless);
                 w.frameGeometry = rects[i];
             });
         }
@@ -94,7 +116,14 @@ function retile(desktop) {
 const retileAll = () => workspace.desktops.forEach(retile);
 const retileFor = w => (w.onAllDesktops ? workspace.desktops : w.desktops).forEach(retile);
 
+const stripped = new Set();   // windows whose frame was taken off here
+function bare(w, on) {
+    if (on && !w.noBorder) { w.noBorder = true; stripped.add(key(w)); }
+    else if (!on && stripped.delete(key(w))) w.noBorder = false;
+}
+
 function giveBack(w) {
+    bare(w, false);
     const r = before.get(key(w));
     before.delete(key(w));
     if (r && !w.deleted) w.frameGeometry = r;
@@ -111,7 +140,7 @@ function swap(a, b) {
 // An edge was dragged: turn the new size into the share of the split that window belongs to.
 function resized(w) {
     const desktop = workspace.currentDesktop, wins = windowsOn(desktop, w.output), i = wins.indexOf(w);
-    if (wins.length < 2 || layout === "columns") return;
+    if (wins.length < 2 || layout === "columns" || layout === "rows" || layout === "grid") return;
     const k = place(desktop, w.output), share = (ratios[k] || []).slice(), g = w.frameGeometry, all = area(desktop, w.output);
     const limit = f => Math.min(0.85, Math.max(0.15, f));
     if (layout === "master") {
@@ -146,7 +175,7 @@ function dropped(w, start) {
 
 function add(w) {
     if (!w || !w.normalWindow || order.includes(w)) return;
-    order.push(w);
+    first && ready ? order.unshift(w) : order.push(w);
     let start = null, was = w.desktops.slice();
     w.minimizedChanged.connect(() => retileFor(w));
     w.fullScreenChanged.connect(() => retileFor(w));
@@ -189,19 +218,33 @@ function neighbour(step) {
     if (i >= 0 && wins.length > 1) swap(w, wins[(i + step + wins.length) % wins.length]);
 }
 
+// Tiling from the start, on every workspace. Turning it off for one still works.
+const seen = new Set();
+function everywhere() {
+    if (!automatic) return seen.clear();
+    for (const d of workspace.desktops) {
+        if (seen.has(id(d))) continue;
+        seen.add(id(d));
+        if (!tiled.has(id(d))) { tiled.add(id(d)); tell(d, true); }
+    }
+}
+
 readSettings();
 workspace.windowList().forEach(add);
+ready = true;
 workspace.windowAdded.connect(add);
 workspace.windowRemoved.connect(w => {
     const i = order.indexOf(w);
     if (i >= 0) order.splice(i, 1);
     floating.delete(key(w));
     before.delete(key(w));
+    stripped.delete(key(w));
     retileAll();
 });
 workspace.currentDesktopChanged.connect(() => retile(workspace.currentDesktop));
 workspace.screensChanged.connect(retileAll);
-options.configChanged.connect(() => { readSettings(); retileAll(); });
+workspace.desktopsChanged.connect(() => { everywhere(); retileAll(); });
+options.configChanged.connect(() => { readSettings(); everywhere(); retileAll(); });
 
 registerShortcut("BismuthTilingToggle", "Tiling on or off for this workspace", "Meta+Shift+T", toggle);
 registerShortcut("BismuthTilingFloat", "Float or tile this window", "Meta+Shift+Space", () => {
@@ -220,5 +263,6 @@ registerShortcut("BismuthTilingMain", "Make this the main window", "Meta+Alt+Ret
 // The shell remembers which workspaces were tiled if KWin or this script restarts.
 callDBus("org.bismuth.Shell", "/System", "org.bismuth.System", "tilingDesktops", list => {
     String(list || "").split(",").filter(Boolean).forEach(d => tiled.add(d));
+    everywhere();
     retileAll();
 });

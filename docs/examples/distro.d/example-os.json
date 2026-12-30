@@ -1,0 +1,34 @@
+{
+    "about": {
+        "name": "Example OS",
+        "version": "1.0",
+        "text": "A made-up system, to show what yours could add to Bismuth.",
+        "website": "https://example.org",
+        "support": "https://example.org/help"
+    },
+    "defaults": { "accent": "#f08a4b", "wallpaperStyle": "terraces" },
+    "looks": [
+        { "name": "Example", "accent": "#f08a4b", "scheme": "dark", "cornerRadius": 10, "winBorder": 2 }
+    ],
+    "pages": [
+        {
+            "name": "Example OS",
+            "icon": "system-software-update",
+            "after": "Layout",
+            "text": "Everything here comes from one file in distro.d.",
+            "qml": "example-page.qml",
+            "settings": [
+                { "key": "exampleos.autoUpdate", "type": "bool", "default": true, "group": "Updates", "label": "Install updates by itself", "help": "At night, when the computer is plugged in.",
+                  "onChange": ["logger", "Example OS: automatic updates %v"] },
+                { "key": "exampleos.channel", "type": "choice", "group": "Updates", "label": "Get new versions",
+                  "options": ["stable", "early"], "optionLabels": ["When they are ready", "Early"],
+                  "store": { "file": "exampleosrc", "group": "Updates", "key": "Channel" } },
+                { "key": "exampleos.keep", "type": "int", "min": 1, "max": 20, "default": 5, "unit": "", "group": "Updates", "label": "Old versions to keep" }
+            ],
+            "actions": [
+                { "label": "Look for updates now", "button": "Check", "icon": "view-refresh", "command": ["plasma-discover", "--mode", "update"] },
+                { "label": "Repair installed packages", "help": "Asks for your password.", "button": "Repair", "admin": true, "command": ["example-repair"] }
+            ]
+        }
+    ]
+}

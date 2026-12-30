@@ -1,5 +1,104 @@
 [
  {
+  "key": "layout",
+  "type": "choice",
+  "default": "dock",
+  "label": "Layout",
+  "help": "",
+  "keywords": "kde plasma dock panel taskbar",
+  "page": "Layout",
+  "group": "",
+  "options": [
+   "dock",
+   "kde"
+  ],
+  "optionLabels": [
+   "Dock",
+   "KDE"
+  ],
+  "hidden": true
+ },
+ {
+  "key": "theme",
+  "type": "choice",
+  "default": "auto",
+  "label": "Colours, fonts and icons",
+  "help": "KDE's are whatever you choose in its System Settings.",
+  "keywords": "breeze theme style",
+  "page": "Layout",
+  "group": "Details",
+  "options": [
+   "auto",
+   "bismuth",
+   "kde"
+  ],
+  "optionLabels": [
+   "What suits the layout",
+   "Bismuth's",
+   "KDE's"
+  ]
+ },
+ {
+  "key": "frames",
+  "type": "choice",
+  "default": "auto",
+  "label": "Window borders and title bars",
+  "help": "KDE's follow its own settings; Bismuth's have a page of their own here.",
+  "keywords": "breeze decoration",
+  "page": "Layout",
+  "group": "Details",
+  "options": [
+   "auto",
+   "bismuth",
+   "kde"
+  ],
+  "optionLabels": [
+   "What suits the layout",
+   "Bismuth's",
+   "KDE's"
+  ]
+ },
+ {
+  "key": "metaKey",
+  "type": "choice",
+  "default": "auto",
+  "label": "The Super key opens",
+  "help": "Super+Space always opens Spotlight.",
+  "keywords": "meta windows key start menu launcher",
+  "page": "Layout",
+  "group": "Details",
+  "when": {
+   "layout": [
+    "kde"
+   ]
+  },
+  "options": [
+   "auto",
+   "spotlight",
+   "launcher"
+  ],
+  "optionLabels": [
+   "What suits the layout",
+   "Spotlight",
+   "KDE's launcher"
+  ]
+ },
+ {
+  "key": "kdeDock",
+  "type": "bool",
+  "default": false,
+  "label": "Show Bismuth's dock in the KDE layout too",
+  "help": "",
+  "keywords": "both hybrid",
+  "page": "Layout",
+  "group": "Details",
+  "when": {
+   "layout": [
+    "kde"
+   ]
+  }
+ },
+ {
   "key": "accent",
   "type": "color",
   "default": "#3fb8a9",
@@ -44,7 +143,7 @@
   "type": "int",
   "default": 16,
   "label": "Corner size",
-  "help": "Used by windows, the dock, the pill and every panel.",
+  "help": "Used by windows, the dock and every panel.",
   "keywords": "round radius",
   "page": "Look",
   "group": "Shape",
@@ -52,6 +151,31 @@
   "max": 32,
   "step": 1,
   "unit": "px"
+ },
+ {
+  "key": "borderWidth",
+  "type": "int",
+  "default": 1,
+  "label": "Border around panels",
+  "help": "",
+  "keywords": "outline edge thickness",
+  "page": "Look",
+  "group": "Shape",
+  "min": 0,
+  "max": 6,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "borderColor",
+  "type": "color",
+  "default": "",
+  "label": "Border colour",
+  "help": "Empty follows your look.",
+  "keywords": "outline edge",
+  "page": "Look",
+  "group": "Shape",
+  "optional": true
  },
  {
   "key": "panelOpacity",
@@ -62,7 +186,7 @@
   "keywords": "transparent glass",
   "page": "Look",
   "group": "Shape",
-  "min": 40,
+  "min": 20,
   "max": 100,
   "step": 4,
   "unit": "%"
@@ -96,8 +220,8 @@
   "keywords": "bigger smaller scale",
   "page": "Look",
   "group": "Text",
-  "min": 8,
-  "max": 18,
+  "min": 7,
+  "max": 20,
   "step": 1,
   "unit": "pt"
  },
@@ -119,7 +243,244 @@
   "help": "",
   "keywords": "theme folder",
   "page": "Look",
-  "group": "Icons"
+  "group": "Icons and pointer"
+ },
+ {
+  "key": "cursorTheme",
+  "type": "cursors",
+  "default": "breeze_cursors",
+  "label": "Mouse pointer",
+  "help": "",
+  "keywords": "cursor theme",
+  "page": "Look",
+  "group": "Icons and pointer",
+  "store": {
+   "file": "kcminputrc",
+   "group": [
+    "Mouse"
+   ],
+   "key": "cursorTheme"
+  }
+ },
+ {
+  "key": "cursorSize",
+  "type": "int",
+  "default": 24,
+  "label": "Pointer size",
+  "help": "",
+  "keywords": "cursor big",
+  "page": "Look",
+  "group": "Icons and pointer",
+  "store": {
+   "file": "kcminputrc",
+   "group": [
+    "Mouse"
+   ],
+   "key": "cursorSize"
+  },
+  "min": 16,
+  "max": 96,
+  "step": 4,
+  "unit": "px"
+ },
+ {
+  "key": "colorBg",
+  "type": "color",
+  "default": "",
+  "label": "Background",
+  "help": "",
+  "keywords": "panels windows color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorSurface",
+  "type": "color",
+  "default": "",
+  "label": "Lists and pages",
+  "help": "",
+  "keywords": "view color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorRaised",
+  "type": "color",
+  "default": "",
+  "label": "Buttons and cards",
+  "help": "",
+  "keywords": "control color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorHover",
+  "type": "color",
+  "default": "",
+  "label": "Under the pointer",
+  "help": "",
+  "keywords": "highlight color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorLine",
+  "type": "color",
+  "default": "",
+  "label": "Lines",
+  "help": "",
+  "keywords": "separator border color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorText",
+  "type": "color",
+  "default": "",
+  "label": "Text",
+  "help": "",
+  "keywords": "foreground color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorSoft",
+  "type": "color",
+  "default": "",
+  "label": "Quiet text",
+  "help": "",
+  "keywords": "secondary inactive color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorOnAccent",
+  "type": "color",
+  "default": "",
+  "label": "Text on the accent",
+  "help": "",
+  "keywords": "selection color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorGood",
+  "type": "color",
+  "default": "",
+  "label": "Good news",
+  "help": "",
+  "keywords": "green success color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorWarn",
+  "type": "color",
+  "default": "",
+  "label": "Warnings",
+  "help": "",
+  "keywords": "yellow orange color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "colorBad",
+  "type": "color",
+  "default": "",
+  "label": "Problems",
+  "help": "",
+  "keywords": "red error color palette",
+  "page": "Colours",
+  "group": "Every colour",
+  "optional": true
+ },
+ {
+  "key": "termOpacity",
+  "type": "int",
+  "default": 100,
+  "label": "Opacity",
+  "help": "",
+  "keywords": "konsole transparent",
+  "page": "Terminal",
+  "group": "Terminal",
+  "min": 30,
+  "max": 100,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "termBlur",
+  "type": "bool",
+  "default": false,
+  "label": "Blur behind it",
+  "help": "",
+  "keywords": "konsole glass",
+  "page": "Terminal",
+  "group": "Terminal"
+ },
+ {
+  "key": "termMargin",
+  "type": "int",
+  "default": 10,
+  "label": "Room around the text",
+  "help": "",
+  "keywords": "konsole padding",
+  "page": "Terminal",
+  "group": "Terminal",
+  "min": 0,
+  "max": 40,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "termScrollbar",
+  "type": "bool",
+  "default": false,
+  "label": "Show a scrollbar",
+  "help": "",
+  "keywords": "konsole",
+  "page": "Terminal",
+  "group": "Terminal"
+ },
+ {
+  "key": "termCursor",
+  "type": "choice",
+  "default": "block",
+  "label": "Cursor",
+  "help": "",
+  "keywords": "konsole caret",
+  "page": "Terminal",
+  "group": "Terminal",
+  "options": [
+   "block",
+   "ibeam",
+   "underline"
+  ],
+  "optionLabels": [
+   "Block",
+   "Line",
+   "Underline"
+  ]
+ },
+ {
+  "key": "termBlink",
+  "type": "bool",
+  "default": false,
+  "label": "Blinking cursor",
+  "help": "",
+  "keywords": "konsole caret",
+  "page": "Terminal",
+  "group": "Terminal"
  },
  {
   "key": "animations",
@@ -154,6 +515,40 @@
   "max": 400,
   "step": 20,
   "unit": "ms"
+ },
+ {
+  "key": "busyCursor",
+  "type": "bool",
+  "default": true,
+  "label": "Show a busy pointer while apps start",
+  "help": "",
+  "keywords": "launch feedback",
+  "page": "Motion",
+  "group": "Feedback",
+  "store": {
+   "file": "klaunchrc",
+   "group": [
+    "FeedbackStyle"
+   ],
+   "key": "BusyCursor"
+  }
+ },
+ {
+  "key": "smoothScroll",
+  "type": "bool",
+  "default": true,
+  "label": "Smooth scrolling",
+  "help": "",
+  "keywords": "kinetic",
+  "page": "Motion",
+  "group": "Feedback",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "SmoothScroll"
+  }
  },
  {
   "key": "wallpaperStyle",
@@ -303,12 +698,14 @@
   "options": [
    "bottom",
    "left",
-   "right"
+   "right",
+   "top"
   ],
   "optionLabels": [
    "Bottom",
    "Left",
-   "Right"
+   "Right",
+   "Top"
   ]
  },
  {
@@ -402,6 +799,103 @@
   "group": "Behaviour"
  },
  {
+  "key": "dockStyle",
+  "type": "choice",
+  "default": "floating",
+  "label": "Shape",
+  "help": "A bar runs from edge to edge, like a classic panel.",
+  "keywords": "full width panel taskbar",
+  "page": "Dock",
+  "group": "Shape",
+  "options": [
+   "floating",
+   "bar"
+  ],
+  "optionLabels": [
+   "Fits its icons",
+   "Bar"
+  ]
+ },
+ {
+  "key": "dockAlign",
+  "type": "choice",
+  "default": "center",
+  "label": "Icons",
+  "help": "",
+  "keywords": "left right alignment",
+  "page": "Dock",
+  "group": "Shape",
+  "options": [
+   "start",
+   "center",
+   "end"
+  ],
+  "optionLabels": [
+   "At the start",
+   "Centred",
+   "At the end"
+  ]
+ },
+ {
+  "key": "dockCorner",
+  "type": "int",
+  "default": -1,
+  "label": "Corners",
+  "help": "",
+  "keywords": "round radius",
+  "page": "Dock",
+  "group": "Shape",
+  "min": -1,
+  "max": 48,
+  "step": 1,
+  "unit": "px",
+  "special": {
+   "-1": "Same"
+  }
+ },
+ {
+  "key": "dockPadding",
+  "type": "int",
+  "default": 8,
+  "label": "Room around the icons",
+  "help": "",
+  "keywords": "margin padding thickness",
+  "page": "Dock",
+  "group": "Shape",
+  "min": 0,
+  "max": 24,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "dockColor",
+  "type": "color",
+  "default": "",
+  "label": "Colour",
+  "help": "Empty follows your look.",
+  "keywords": "background",
+  "page": "Dock",
+  "group": "Shape",
+  "optional": true
+ },
+ {
+  "key": "dockOpacity",
+  "type": "int",
+  "default": -1,
+  "label": "Opacity",
+  "help": "",
+  "keywords": "transparent glass",
+  "page": "Dock",
+  "group": "Shape",
+  "min": -1,
+  "max": 100,
+  "step": 1,
+  "unit": "%",
+  "special": {
+   "-1": "Same"
+  }
+ },
+ {
   "key": "dockPinned",
   "type": "list",
   "default": [
@@ -437,100 +931,93 @@
   "group": "Contents"
  },
  {
-  "key": "pillEnabled",
+  "key": "statusEnabled",
   "type": "bool",
   "default": true,
-  "label": "Show the pill",
-  "help": "",
-  "keywords": "top bar",
-  "page": "Pill",
-  "group": "Pill"
+  "label": "Show the clock and status",
+  "help": "Click it for the control centre.",
+  "keywords": "system tray panel",
+  "page": "Status and clock",
+  "group": "At the end of the dock"
  },
  {
-  "key": "pillHeight",
-  "type": "int",
-  "default": 32,
-  "label": "Height",
-  "help": "",
-  "keywords": "size",
-  "page": "Pill",
-  "group": "Pill",
-  "min": 24,
-  "max": 52,
-  "step": 2,
-  "unit": "px"
- },
- {
-  "key": "pillGap",
-  "type": "int",
-  "default": 8,
-  "label": "Gap from the top",
-  "help": "",
-  "keywords": "margin",
-  "page": "Pill",
-  "group": "Pill",
-  "min": 0,
-  "max": 32,
-  "step": 2,
-  "unit": "px"
- },
- {
-  "key": "pillAlign",
-  "type": "choice",
-  "default": "center",
-  "label": "Position",
-  "help": "",
-  "keywords": "left right side",
-  "page": "Pill",
-  "group": "Pill",
+  "key": "statusItems",
+  "type": "list",
+  "default": [
+   "music",
+   "timer",
+   "call",
+   "privacy",
+   "focus",
+   "network",
+   "volume",
+   "battery",
+   "notifications",
+   "clock"
+  ],
+  "label": "What it shows",
+  "help": "In order. Each only takes room when it has something to say.",
+  "keywords": "tray icons wifi battery music",
+  "page": "Status and clock",
+  "group": "At the end of the dock",
   "options": [
-   "left",
-   "center",
-   "right"
+   "music",
+   "timer",
+   "call",
+   "privacy",
+   "tray",
+   "focus",
+   "network",
+   "bluetooth",
+   "volume",
+   "battery",
+   "cpu",
+   "memory",
+   "workspace",
+   "notifications",
+   "clock"
   ],
   "optionLabels": [
-   "Left",
-   "Centre",
-   "Right"
+   "Music",
+   "Timers",
+   "Calls",
+   "Microphone and camera",
+   "Background apps",
+   "Focus mode",
+   "Network",
+   "Bluetooth",
+   "Volume",
+   "Battery",
+   "Processor",
+   "Memory",
+   "Workspace",
+   "Unread notifications",
+   "Clock"
   ]
  },
  {
-  "key": "pillReserve",
-  "type": "bool",
-  "default": true,
-  "label": "Keep windows below the pill",
-  "help": "Off lets windows slide under it.",
-  "keywords": "space strut",
-  "page": "Pill",
-  "group": "Pill"
+  "key": "statusIconSize",
+  "type": "int",
+  "default": 18,
+  "label": "Icon size",
+  "help": "",
+  "keywords": "",
+  "page": "Status and clock",
+  "group": "At the end of the dock",
+  "min": 12,
+  "max": 32,
+  "step": 1,
+  "unit": "px"
  },
  {
-  "key": "pillHide",
+  "key": "batteryPercent",
   "type": "bool",
   "default": false,
-  "label": "Hide until I touch the top edge",
+  "label": "Battery percentage",
   "help": "",
-  "keywords": "autohide",
-  "page": "Pill",
-  "group": "Pill"
- },
- {
-  "key": "pillScreens",
-  "type": "choice",
-  "default": "primary",
-  "label": "Screens",
-  "help": "",
-  "keywords": "monitor display multi",
-  "page": "Pill",
-  "group": "Pill",
-  "options": [
-   "primary",
-   "all"
-  ],
-  "optionLabels": [
-   "Main screen",
-   "Every screen"
-  ]
+  "keywords": "power",
+  "page": "Status and clock",
+  "group": "At the end of the dock"
  },
  {
   "key": "clock24",
@@ -539,7 +1026,7 @@
   "label": "24-hour clock",
   "help": "",
   "keywords": "time am pm",
-  "page": "Pill",
+  "page": "Status and clock",
   "group": "Clock"
  },
  {
@@ -549,7 +1036,7 @@
   "label": "Show seconds",
   "help": "",
   "keywords": "time",
-  "page": "Pill",
+  "page": "Status and clock",
   "group": "Clock"
  },
  {
@@ -559,7 +1046,7 @@
   "label": "Date",
   "help": "",
   "keywords": "day calendar",
-  "page": "Pill",
+  "page": "Status and clock",
   "group": "Clock",
   "options": [
    "none",
@@ -573,94 +1060,64 @@
   ]
  },
  {
-  "key": "pillMusic",
-  "type": "bool",
-  "default": true,
-  "label": "Music",
-  "help": "",
-  "keywords": "media song player",
-  "page": "Pill",
-  "group": "What it shows"
+  "key": "clockFormat",
+  "type": "text",
+  "default": "",
+  "label": "Your own format",
+  "help": "Like ddd d MMM, HH:mm. Leave empty for the choices above.",
+  "keywords": "time date custom",
+  "page": "Status and clock",
+  "group": "Clock"
  },
  {
-  "key": "pillMusicStopped",
-  "type": "bool",
-  "default": false,
-  "label": "Keep showing paused music",
-  "help": "",
-  "keywords": "media",
-  "page": "Pill",
-  "group": "What it shows"
- },
- {
-  "key": "pillVolume",
+  "key": "clockStacked",
   "type": "bool",
   "default": true,
-  "label": "Volume and brightness",
+  "label": "Time above the date",
+  "help": "",
+  "keywords": "two lines",
+  "page": "Status and clock",
+  "group": "Clock"
+ },
+ {
+  "key": "osd",
+  "type": "bool",
+  "default": true,
+  "label": "Show it",
+  "help": "",
+  "keywords": "osd on screen display",
+  "page": "Status and clock",
+  "group": "Volume and brightness popup"
+ },
+ {
+  "key": "osdPosition",
+  "type": "choice",
+  "default": "bottom",
+  "label": "Position",
   "help": "",
   "keywords": "osd",
-  "page": "Pill",
-  "group": "What it shows"
- },
- {
-  "key": "pillTimers",
-  "type": "bool",
-  "default": true,
-  "label": "Timers",
-  "help": "",
-  "keywords": "countdown",
-  "page": "Pill",
-  "group": "What it shows"
- },
- {
-  "key": "pillCalls",
-  "type": "bool",
-  "default": true,
-  "label": "Calls",
-  "help": "",
-  "keywords": "phone meeting",
-  "page": "Pill",
-  "group": "What it shows"
- },
- {
-  "key": "pillPrivacy",
-  "type": "bool",
-  "default": true,
-  "label": "Microphone and camera dots",
-  "help": "",
-  "keywords": "recording webcam",
-  "page": "Pill",
-  "group": "What it shows"
- },
- {
-  "key": "pillBattery",
-  "type": "choice",
-  "default": "low",
-  "label": "Battery",
-  "help": "",
-  "keywords": "power percent",
-  "page": "Pill",
-  "group": "What it shows",
+  "page": "Status and clock",
+  "group": "Volume and brightness popup",
   "options": [
-   "never",
-   "low",
-   "always"
+   "top",
+   "middle",
+   "bottom"
   ],
   "optionLabels": [
-   "Never",
-   "When low",
-   "Always"
+   "Top",
+   "Middle",
+   "Bottom"
   ]
  },
  {
-  "key": "pillWorkspace",
+  "key": "osdWorkspace",
   "type": "bool",
   "default": true,
-  "label": "Workspace name when it changes",
+  "label": "Also name the workspace when it changes",
   "help": "",
-  "keywords": "desktop project",
-  "page": "Pill",
-  "group": "What it shows"
+  "keywords": "osd desktop project",
+  "page": "Status and clock",
+  "group": "Volume and brightness popup"
  },
  {
   "key": "spotApps",
@@ -830,7 +1287,35 @@
   "help": "In order. Remove one to hide it.",
   "keywords": "tiles toggles quick settings",
   "page": "Control centre",
-  "group": "Panel"
+  "group": "Panel",
+  "options": [
+   "wifi",
+   "bluetooth",
+   "focus",
+   "dark",
+   "night",
+   "awake",
+   "mic",
+   "tiling",
+   "layout",
+   "shot",
+   "phone",
+   "display"
+  ],
+  "optionLabels": [
+   "Wi-Fi",
+   "Bluetooth",
+   "Focus mode",
+   "Dark",
+   "Night light",
+   "Stay awake",
+   "Microphone",
+   "Tiling",
+   "Layout",
+   "Screenshot",
+   "Phone",
+   "Displays"
+  ]
  },
  {
   "key": "ccMedia",
@@ -863,6 +1348,33 @@
   "group": "Panel"
  },
  {
+  "key": "ccColumns",
+  "type": "int",
+  "default": 2,
+  "label": "Buttons in a row",
+  "help": "",
+  "keywords": "tiles columns",
+  "page": "Control centre",
+  "group": "Panel",
+  "min": 1,
+  "max": 4,
+  "step": 1
+ },
+ {
+  "key": "ccButtonHeight",
+  "type": "int",
+  "default": 60,
+  "label": "Button height",
+  "help": "",
+  "keywords": "tiles size",
+  "page": "Control centre",
+  "group": "Panel",
+  "min": 40,
+  "max": 90,
+  "step": 2,
+  "unit": "px"
+ },
+ {
   "key": "notifPopups",
   "type": "bool",
   "default": true,
@@ -882,29 +1394,72 @@
   "page": "Notifications",
   "group": "Popups",
   "min": 2,
-  "max": 20,
+  "max": 30,
   "step": 1,
   "unit": "s"
  },
  {
   "key": "notifPosition",
   "type": "choice",
-  "default": "pill",
+  "default": "topright",
   "label": "Where they appear",
   "help": "",
   "keywords": "corner",
   "page": "Notifications",
   "group": "Popups",
   "options": [
-   "pill",
+   "topleft",
+   "top",
    "topright",
+   "bottomleft",
+   "bottom",
    "bottomright"
   ],
   "optionLabels": [
-   "Out of the pill",
+   "Top left",
+   "Top",
    "Top right",
+   "Bottom left",
+   "Bottom",
    "Bottom right"
   ]
+ },
+ {
+  "key": "notifWidth",
+  "type": "int",
+  "default": 400,
+  "label": "Width",
+  "help": "",
+  "keywords": "size",
+  "page": "Notifications",
+  "group": "Popups",
+  "min": 280,
+  "max": 600,
+  "step": 20,
+  "unit": "px"
+ },
+ {
+  "key": "notifMax",
+  "type": "int",
+  "default": 4,
+  "label": "Most at once",
+  "help": "",
+  "keywords": "number count",
+  "page": "Notifications",
+  "group": "Popups",
+  "min": 1,
+  "max": 8,
+  "step": 1
+ },
+ {
+  "key": "notifIcons",
+  "type": "bool",
+  "default": true,
+  "label": "Show app icons",
+  "help": "",
+  "keywords": "picture",
+  "page": "Notifications",
+  "group": "Popups"
  },
  {
   "key": "focusCritical",
@@ -974,6 +1529,20 @@
   "hidden": true
  },
  {
+  "key": "desktopIconSize",
+  "type": "int",
+  "default": 48,
+  "label": "File icon size",
+  "help": "",
+  "keywords": "big",
+  "page": "Desktop",
+  "group": "Files",
+  "min": 32,
+  "max": 160,
+  "step": 8,
+  "unit": "px"
+ },
+ {
   "key": "desktopIcons",
   "type": "bool",
   "default": false,
@@ -984,80 +1553,1017 @@
   "group": "Files"
  },
  {
-  "key": "snapAssist",
+  "key": "winBorder",
+  "type": "int",
+  "default": 0,
+  "label": "Border width",
+  "help": "",
+  "keywords": "window frame edge outline thickness",
+  "page": "Borders and title bars",
+  "group": "Borders",
+  "min": 0,
+  "max": 12,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "winBorderActive",
+  "type": "color",
+  "default": "",
+  "label": "Colour of the window in front",
+  "help": "Empty uses the accent.",
+  "keywords": "active frame edge",
+  "page": "Borders and title bars",
+  "group": "Borders",
+  "optional": true
+ },
+ {
+  "key": "winBorderInactive",
+  "type": "color",
+  "default": "",
+  "label": "Colour of the others",
+  "help": "Empty uses the line colour.",
+  "keywords": "inactive frame edge",
+  "page": "Borders and title bars",
+  "group": "Borders",
+  "optional": true
+ },
+ {
+  "key": "winOutline",
   "type": "bool",
   "default": true,
-  "label": "Snap Assist",
-  "help": "Drag a window to an edge and choose what fills the rest.",
-  "keywords": "split half tile",
-  "page": "Windows",
-  "group": "Snapping"
+  "label": "Thin outline",
+  "help": "A one pixel line around every window.",
+  "keywords": "edge hairline",
+  "page": "Borders and title bars",
+  "group": "Borders"
  },
  {
-  "key": "tilingLayout",
-  "type": "choice",
-  "default": "dwindle",
-  "label": "Tiling layout",
-  "help": "Super+Shift+T turns tiling on for the workspace you are in.",
-  "keywords": "tile i3 hyprland",
-  "page": "Windows",
-  "group": "Tiling",
-  "options": [
-   "dwindle",
-   "master",
-   "columns"
-  ],
-  "optionLabels": [
-   "Spiral",
-   "One big, rest stacked",
-   "Columns"
-  ]
- },
- {
-  "key": "tilingGap",
+  "key": "winCorner",
   "type": "int",
-  "default": 10,
-  "label": "Gap between tiled windows",
+  "default": -1,
+  "label": "Window corners",
   "help": "",
-  "keywords": "space margin",
-  "page": "Windows",
-  "group": "Tiling",
+  "keywords": "round radius",
+  "page": "Borders and title bars",
+  "group": "Borders",
+  "min": -1,
+  "max": 48,
+  "step": 1,
+  "unit": "px",
+  "special": {
+   "-1": "Same"
+  }
+ },
+ {
+  "key": "winMaxCorners",
+  "type": "bool",
+  "default": false,
+  "label": "Keep borders on maximised windows",
+  "help": "",
+  "keywords": "fullscreen edge",
+  "page": "Borders and title bars",
+  "group": "Borders"
+ },
+ {
+  "key": "winShadow",
+  "type": "int",
+  "default": 34,
+  "label": "Size",
+  "help": "0 is none.",
+  "keywords": "window depth",
+  "page": "Borders and title bars",
+  "group": "Shadow",
   "min": 0,
-  "max": 40,
+  "max": 100,
   "step": 2,
   "unit": "px"
  },
  {
-  "key": "titleButtons",
-  "type": "choice",
-  "default": "right",
-  "label": "Window buttons",
+  "key": "winShadowStrength",
+  "type": "int",
+  "default": 60,
+  "label": "Strength",
   "help": "",
-  "keywords": "close minimise maximise titlebar",
-  "page": "Windows",
-  "group": "Windows",
+  "keywords": "window depth dark",
+  "page": "Borders and title bars",
+  "group": "Shadow",
+  "min": 0,
+  "max": 100,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "winShadowColor",
+  "type": "color",
+  "default": "#000000",
+  "label": "Colour",
+  "help": "",
+  "keywords": "window glow",
+  "page": "Borders and title bars",
+  "group": "Shadow"
+ },
+ {
+  "key": "titleBar",
+  "type": "choice",
+  "default": "always",
+  "label": "Show it",
+  "help": "Without one, move windows with Super and drag.",
+  "keywords": "hide borderless titlebar",
+  "page": "Borders and title bars",
+  "group": "Title bar",
   "options": [
-   "left",
-   "right"
+   "always",
+   "notmax",
+   "never"
   ],
   "optionLabels": [
-   "Left",
-   "Right"
+   "Always",
+   "Not when maximised",
+   "Never"
   ]
  },
  {
   "key": "titleHeight",
   "type": "int",
   "default": 34,
-  "label": "Title bar height",
+  "label": "Height",
   "help": "",
   "keywords": "decoration",
-  "page": "Windows",
-  "group": "Windows",
-  "min": 22,
-  "max": 48,
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "min": 18,
+  "max": 60,
   "step": 2,
   "unit": "px"
+ },
+ {
+  "key": "titleAlign",
+  "type": "choice",
+  "default": "center",
+  "label": "Title",
+  "help": "",
+  "keywords": "text left centre",
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "options": [
+   "left",
+   "center",
+   "right",
+   "hidden"
+  ],
+  "optionLabels": [
+   "Left",
+   "Centre",
+   "Right",
+   "Hidden"
+  ]
+ },
+ {
+  "key": "titleBold",
+  "type": "bool",
+  "default": true,
+  "label": "Bold title",
+  "help": "",
+  "keywords": "font weight",
+  "page": "Borders and title bars",
+  "group": "Title bar"
+ },
+ {
+  "key": "titleFont",
+  "type": "font",
+  "default": "",
+  "label": "Font",
+  "help": "Leave empty for the usual one.",
+  "keywords": "text",
+  "page": "Borders and title bars",
+  "group": "Title bar"
+ },
+ {
+  "key": "titleColor",
+  "type": "color",
+  "default": "",
+  "label": "Colour",
+  "help": "Empty follows your look.",
+  "keywords": "background active",
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "optional": true
+ },
+ {
+  "key": "titleColorInactive",
+  "type": "color",
+  "default": "",
+  "label": "Colour of other windows",
+  "help": "Empty is the same.",
+  "keywords": "background",
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "optional": true
+ },
+ {
+  "key": "titleTextColor",
+  "type": "color",
+  "default": "",
+  "label": "Text colour",
+  "help": "",
+  "keywords": "foreground",
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "optional": true
+ },
+ {
+  "key": "titleOpacity",
+  "type": "int",
+  "default": 100,
+  "label": "Opacity",
+  "help": "",
+  "keywords": "transparent glass",
+  "page": "Borders and title bars",
+  "group": "Title bar",
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "titleButtons",
+  "type": "choice",
+  "default": "right",
+  "label": "Side",
+  "help": "",
+  "keywords": "close minimise maximise titlebar",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "options": [
+   "left",
+   "right",
+   "custom"
+  ],
+  "optionLabels": [
+   "Left",
+   "Right",
+   "My own"
+  ]
+ },
+ {
+  "key": "titleLeft",
+  "type": "list",
+  "default": [
+   "menu"
+  ],
+  "label": "On the left",
+  "help": "",
+  "keywords": "titlebar order",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "options": [
+   "menu",
+   "close",
+   "maximize",
+   "minimize",
+   "above",
+   "below",
+   "sticky",
+   "shade",
+   "help",
+   "appmenu",
+   "space"
+  ],
+  "optionLabels": [
+   "App icon",
+   "Close",
+   "Maximise",
+   "Minimise",
+   "Keep above",
+   "Keep below",
+   "On all workspaces",
+   "Roll up",
+   "Help",
+   "App menu",
+   "Space"
+  ],
+  "when": {
+   "titleButtons": [
+    "custom"
+   ]
+  }
+ },
+ {
+  "key": "titleRight",
+  "type": "list",
+  "default": [
+   "minimize",
+   "maximize",
+   "close"
+  ],
+  "label": "On the right",
+  "help": "",
+  "keywords": "titlebar order",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "options": [
+   "menu",
+   "close",
+   "maximize",
+   "minimize",
+   "above",
+   "below",
+   "sticky",
+   "shade",
+   "help",
+   "appmenu",
+   "space"
+  ],
+  "optionLabels": [
+   "App icon",
+   "Close",
+   "Maximise",
+   "Minimise",
+   "Keep above",
+   "Keep below",
+   "On all workspaces",
+   "Roll up",
+   "Help",
+   "App menu",
+   "Space"
+  ],
+  "when": {
+   "titleButtons": [
+    "custom"
+   ]
+  }
+ },
+ {
+  "key": "buttonStyle",
+  "type": "choice",
+  "default": "round",
+  "label": "Style",
+  "help": "",
+  "keywords": "traffic lights mac windows",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "options": [
+   "round",
+   "square",
+   "lights",
+   "full"
+  ],
+  "optionLabels": [
+   "Round",
+   "Rounded squares",
+   "Coloured dots",
+   "Full height"
+  ]
+ },
+ {
+  "key": "buttonSize",
+  "type": "int",
+  "default": 66,
+  "label": "Size",
+  "help": "",
+  "keywords": "",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "min": 40,
+  "max": 100,
+  "step": 2,
+  "unit": "%"
+ },
+ {
+  "key": "buttonSpacing",
+  "type": "int",
+  "default": 0,
+  "label": "Space between them",
+  "help": "",
+  "keywords": "gap",
+  "page": "Borders and title bars",
+  "group": "Buttons",
+  "min": 0,
+  "max": 20,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "focusPolicy",
+  "type": "choice",
+  "default": "ClickToFocus",
+  "label": "A window comes to the front when",
+  "help": "",
+  "keywords": "focus follows mouse",
+  "page": "Window behaviour",
+  "group": "Focus",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "FocusPolicy"
+  },
+  "options": [
+   "ClickToFocus",
+   "FocusFollowsMouse",
+   "FocusUnderMouse",
+   "FocusStrictlyUnderMouse"
+  ],
+  "optionLabels": [
+   "I click it",
+   "I point at it",
+   "It is under the pointer",
+   "Strictly under the pointer"
+  ]
+ },
+ {
+  "key": "focusDelay",
+  "type": "int",
+  "default": 300,
+  "label": "Wait before focus follows",
+  "help": "",
+  "keywords": "delay",
+  "page": "Window behaviour",
+  "group": "Focus",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "DelayFocusInterval"
+  },
+  "min": 0,
+  "max": 2000,
+  "step": 50,
+  "unit": "ms",
+  "when": {
+   "focusPolicy": [
+    "FocusFollowsMouse",
+    "FocusUnderMouse",
+    "FocusStrictlyUnderMouse"
+   ]
+  }
+ },
+ {
+  "key": "autoRaise",
+  "type": "bool",
+  "default": false,
+  "label": "Raise it too",
+  "help": "",
+  "keywords": "",
+  "page": "Window behaviour",
+  "group": "Focus",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "AutoRaise"
+  },
+  "when": {
+   "focusPolicy": [
+    "FocusFollowsMouse",
+    "FocusUnderMouse",
+    "FocusStrictlyUnderMouse"
+   ]
+  }
+ },
+ {
+  "key": "clickRaise",
+  "type": "bool",
+  "default": true,
+  "label": "Clicking inside raises a window",
+  "help": "",
+  "keywords": "",
+  "page": "Window behaviour",
+  "group": "Focus",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "ClickRaise"
+  }
+ },
+ {
+  "key": "focusStealing",
+  "type": "choice",
+  "default": "1",
+  "label": "Apps may take the focus",
+  "help": "",
+  "keywords": "stealing prevention",
+  "page": "Window behaviour",
+  "group": "Focus",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "FocusStealingPreventionLevel"
+  },
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "optionLabels": [
+   "Always",
+   "Usually",
+   "Sometimes",
+   "Rarely",
+   "Never"
+  ]
+ },
+ {
+  "key": "placement",
+  "type": "choice",
+  "default": "Centered",
+  "label": "Where they open",
+  "help": "",
+  "keywords": "placement position",
+  "page": "Window behaviour",
+  "group": "New windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "Placement"
+  },
+  "options": [
+   "Centered",
+   "Smart",
+   "UnderMouse",
+   "ZeroCornered",
+   "Maximizing",
+   "Random"
+  ],
+  "optionLabels": [
+   "Centre",
+   "Where there is room",
+   "Under the pointer",
+   "Top left",
+   "Maximised",
+   "Random"
+  ]
+ },
+ {
+  "key": "titleDouble",
+  "type": "choice",
+  "default": "Maximize",
+  "label": "Double-click the title bar",
+  "help": "",
+  "keywords": "titlebar",
+  "page": "Window behaviour",
+  "group": "Mouse",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "TitlebarDoubleClickCommand"
+  },
+  "options": [
+   "Maximize",
+   "Minimize",
+   "Shade",
+   "Lower",
+   "Close",
+   "OnAllDesktops",
+   "Nothing"
+  ],
+  "optionLabels": [
+   "Maximise",
+   "Minimise",
+   "Roll up",
+   "Send to back",
+   "Close",
+   "All workspaces",
+   "Nothing"
+  ]
+ },
+ {
+  "key": "dragKey",
+  "type": "choice",
+  "default": "Meta",
+  "label": "Move windows with the mouse and",
+  "help": "",
+  "keywords": "modifier key alt super",
+  "page": "Window behaviour",
+  "group": "Mouse",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "MouseBindings"
+   ],
+   "key": "CommandAllKey"
+  },
+  "options": [
+   "Meta",
+   "Alt"
+  ],
+  "optionLabels": [
+   "Super",
+   "Alt"
+  ]
+ },
+ {
+  "key": "dragWheel",
+  "type": "choice",
+  "default": "Nothing",
+  "label": "That key and the wheel",
+  "help": "",
+  "keywords": "scroll opacity",
+  "page": "Window behaviour",
+  "group": "Mouse",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "MouseBindings"
+   ],
+   "key": "CommandAllWheel"
+  },
+  "options": [
+   "Nothing",
+   "Raise/Lower",
+   "Maximize/Restore",
+   "Above/Below",
+   "Previous/Next Desktop",
+   "Change Opacity"
+  ],
+  "optionLabels": [
+   "Nothing",
+   "Raise or lower",
+   "Maximise or restore",
+   "Keep above or below",
+   "Change workspace",
+   "Change opacity"
+  ]
+ },
+ {
+  "key": "snapAssist",
+  "type": "bool",
+  "default": true,
+  "label": "Snap Assist",
+  "help": "Drag a window to an edge and choose what fills the rest.",
+  "keywords": "split half tile",
+  "page": "Window behaviour",
+  "group": "Snapping"
+ },
+ {
+  "key": "edgeMaximize",
+  "type": "bool",
+  "default": true,
+  "label": "Drag to the top to maximise",
+  "help": "",
+  "keywords": "snap edge",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "ElectricBorderMaximize"
+  }
+ },
+ {
+  "key": "edgeTile",
+  "type": "bool",
+  "default": true,
+  "label": "Drag to a side for half the screen",
+  "help": "",
+  "keywords": "snap edge",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "ElectricBorderTiling"
+  }
+ },
+ {
+  "key": "edgeCorner",
+  "type": "int",
+  "default": 25,
+  "label": "Corner area for a quarter",
+  "help": "",
+  "keywords": "snap edge",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "ElectricBorderCornerRatio",
+   "scale": 0.01
+  },
+  "min": 5,
+  "max": 50,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "snapScreen",
+  "type": "int",
+  "default": 10,
+  "label": "Stick to screen edges",
+  "help": "",
+  "keywords": "magnet",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "BorderSnapZone"
+  },
+  "min": 0,
+  "max": 60,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "snapWindow",
+  "type": "int",
+  "default": 10,
+  "label": "Stick to other windows",
+  "help": "",
+  "keywords": "magnet",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "WindowSnapZone"
+  },
+  "min": 0,
+  "max": 60,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "snapCentre",
+  "type": "int",
+  "default": 0,
+  "label": "Stick to the centre",
+  "help": "",
+  "keywords": "magnet",
+  "page": "Window behaviour",
+  "group": "Snapping",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "CenterSnapZone"
+  },
+  "min": 0,
+  "max": 60,
+  "step": 2,
+  "unit": "px"
+ },
+ {
+  "key": "rollOver",
+  "type": "bool",
+  "default": false,
+  "label": "Go round from the last to the first",
+  "help": "",
+  "keywords": "desktop wrap",
+  "page": "Window behaviour",
+  "group": "Workspaces",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Windows"
+   ],
+   "key": "RollOverDesktops"
+  }
+ },
+ {
+  "key": "tabHighlight",
+  "type": "bool",
+  "default": true,
+  "label": "Show the chosen window",
+  "help": "",
+  "keywords": "switcher",
+  "page": "Window behaviour",
+  "group": "Switching with Alt+Tab",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "TabBox"
+   ],
+   "key": "HighlightWindows"
+  }
+ },
+ {
+  "key": "tabDelay",
+  "type": "int",
+  "default": 90,
+  "label": "Wait before it appears",
+  "help": "",
+  "keywords": "switcher",
+  "page": "Window behaviour",
+  "group": "Switching with Alt+Tab",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "TabBox"
+   ],
+   "key": "DelayTime"
+  },
+  "min": 0,
+  "max": 500,
+  "step": 10,
+  "unit": "ms"
+ },
+ {
+  "key": "tabOrder",
+  "type": "choice",
+  "default": "0",
+  "label": "Order",
+  "help": "",
+  "keywords": "switcher",
+  "page": "Window behaviour",
+  "group": "Switching with Alt+Tab",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "TabBox"
+   ],
+   "key": "SwitchingMode"
+  },
+  "options": [
+   "0",
+   "1"
+  ],
+  "optionLabels": [
+   "Last used",
+   "As they were opened"
+  ]
+ },
+ {
+  "key": "tabDesktops",
+  "type": "choice",
+  "default": "1",
+  "label": "Windows from",
+  "help": "",
+  "keywords": "switcher workspace",
+  "page": "Window behaviour",
+  "group": "Switching with Alt+Tab",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "TabBox"
+   ],
+   "key": "DesktopMode"
+  },
+  "options": [
+   "0",
+   "1"
+  ],
+  "optionLabels": [
+   "Every workspace",
+   "This workspace"
+  ]
+ },
+ {
+  "key": "cornerTopLeft",
+  "type": "choice",
+  "default": "None",
+  "label": "Top left",
+  "help": "",
+  "keywords": "hot corner edge",
+  "page": "Window behaviour",
+  "group": "Screen corners",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "ElectricBorders"
+   ],
+   "key": "TopLeft"
+  },
+  "options": [
+   "None",
+   "ShowDesktop",
+   "LockScreen",
+   "KRunner",
+   "ActivityManager",
+   "ApplicationLauncher"
+  ],
+  "optionLabels": [
+   "Nothing",
+   "Show the desktop",
+   "Lock the screen",
+   "KDE's search",
+   "Activities",
+   "Launcher"
+  ]
+ },
+ {
+  "key": "cornerTopRight",
+  "type": "choice",
+  "default": "None",
+  "label": "Top right",
+  "help": "",
+  "keywords": "hot corner edge",
+  "page": "Window behaviour",
+  "group": "Screen corners",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "ElectricBorders"
+   ],
+   "key": "TopRight"
+  },
+  "options": [
+   "None",
+   "ShowDesktop",
+   "LockScreen",
+   "KRunner",
+   "ActivityManager",
+   "ApplicationLauncher"
+  ],
+  "optionLabels": [
+   "Nothing",
+   "Show the desktop",
+   "Lock the screen",
+   "KDE's search",
+   "Activities",
+   "Launcher"
+  ]
+ },
+ {
+  "key": "cornerBottomLeft",
+  "type": "choice",
+  "default": "None",
+  "label": "Bottom left",
+  "help": "",
+  "keywords": "hot corner edge",
+  "page": "Window behaviour",
+  "group": "Screen corners",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "ElectricBorders"
+   ],
+   "key": "BottomLeft"
+  },
+  "options": [
+   "None",
+   "ShowDesktop",
+   "LockScreen",
+   "KRunner",
+   "ActivityManager",
+   "ApplicationLauncher"
+  ],
+  "optionLabels": [
+   "Nothing",
+   "Show the desktop",
+   "Lock the screen",
+   "KDE's search",
+   "Activities",
+   "Launcher"
+  ]
+ },
+ {
+  "key": "cornerBottomRight",
+  "type": "choice",
+  "default": "None",
+  "label": "Bottom right",
+  "help": "",
+  "keywords": "hot corner edge",
+  "page": "Window behaviour",
+  "group": "Screen corners",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "ElectricBorders"
+   ],
+   "key": "BottomRight"
+  },
+  "options": [
+   "None",
+   "ShowDesktop",
+   "LockScreen",
+   "KRunner",
+   "ActivityManager",
+   "ApplicationLauncher"
+  ],
+  "optionLabels": [
+   "Nothing",
+   "Show the desktop",
+   "Lock the screen",
+   "KDE's search",
+   "Activities",
+   "Launcher"
+  ]
  },
  {
   "key": "gestures",
@@ -1066,8 +2572,1257 @@
   "label": "Three-finger swipes",
   "help": "Left and right change workspace, up shows all windows.",
   "keywords": "touchpad trackpad",
-  "page": "Windows",
+  "page": "Window behaviour",
   "group": "Gestures"
+ },
+ {
+  "key": "tilingLayout",
+  "type": "choice",
+  "default": "dwindle",
+  "label": "Layout",
+  "help": "Super+Shift+T turns tiling on for the workspace you are in.",
+  "keywords": "tile i3 hyprland",
+  "page": "Tiling",
+  "group": "Tiling",
+  "options": [
+   "dwindle",
+   "master",
+   "columns",
+   "rows",
+   "grid"
+  ],
+  "optionLabels": [
+   "Spiral",
+   "One big, rest stacked",
+   "Columns",
+   "Rows",
+   "Grid"
+  ]
+ },
+ {
+  "key": "tilingAuto",
+  "type": "bool",
+  "default": false,
+  "label": "Tile every workspace from the start",
+  "help": "",
+  "keywords": "hyprland default always",
+  "page": "Tiling",
+  "group": "Tiling"
+ },
+ {
+  "key": "tilingGap",
+  "type": "int",
+  "default": 10,
+  "label": "Between windows",
+  "help": "",
+  "keywords": "space margin inner",
+  "page": "Tiling",
+  "group": "Gaps",
+  "min": 0,
+  "max": 60,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "tilingOuter",
+  "type": "int",
+  "default": 10,
+  "label": "Around the edge",
+  "help": "",
+  "keywords": "space margin outer",
+  "page": "Tiling",
+  "group": "Gaps",
+  "min": 0,
+  "max": 120,
+  "step": 1,
+  "unit": "px"
+ },
+ {
+  "key": "tilingSmart",
+  "type": "bool",
+  "default": false,
+  "label": "No gaps for a single window",
+  "help": "",
+  "keywords": "smart",
+  "page": "Tiling",
+  "group": "Gaps"
+ },
+ {
+  "key": "tilingMaster",
+  "type": "int",
+  "default": 55,
+  "label": "Share of the big window",
+  "help": "",
+  "keywords": "master ratio",
+  "page": "Tiling",
+  "group": "Tiling",
+  "min": 20,
+  "max": 80,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "tilingNew",
+  "type": "choice",
+  "default": "last",
+  "label": "New windows go",
+  "help": "",
+  "keywords": "order master",
+  "page": "Tiling",
+  "group": "Tiling",
+  "options": [
+   "last",
+   "first"
+  ],
+  "optionLabels": [
+   "Last",
+   "First"
+  ]
+ },
+ {
+  "key": "tilingBorderless",
+  "type": "bool",
+  "default": false,
+  "label": "No title bars while tiled",
+  "help": "",
+  "keywords": "hide frame",
+  "page": "Tiling",
+  "group": "Tiling"
+ },
+ {
+  "key": "tilingFloat",
+  "type": "text",
+  "default": "",
+  "label": "Never tile these apps",
+  "help": "Names with commas, like org.kde.kcalc, steam.",
+  "keywords": "float rules exceptions",
+  "page": "Tiling",
+  "group": "Tiling"
+ },
+ {
+  "key": "fx_diminactive",
+  "type": "bool",
+  "default": false,
+  "label": "Dim windows not in front",
+  "help": "",
+  "keywords": "effect animation inactive dark",
+  "page": "Effects",
+  "group": "Other windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "diminactiveEnabled"
+  }
+ },
+ {
+  "key": "dimStrength",
+  "type": "int",
+  "default": 25,
+  "label": "How much",
+  "help": "",
+  "keywords": "dim",
+  "page": "Effects",
+  "group": "Other windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-diminactive"
+   ],
+   "key": "Strength"
+  },
+  "min": 5,
+  "max": 80,
+  "step": 5,
+  "unit": "%",
+  "when": {
+   "fx_diminactive": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "fx_dialogparent",
+  "type": "bool",
+  "default": true,
+  "label": "Dim the window behind a dialog",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Other windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "dialogparentEnabled"
+  }
+ },
+ {
+  "key": "fx_translucency",
+  "type": "bool",
+  "default": false,
+  "label": "See-through windows",
+  "help": "",
+  "keywords": "effect animation opacity transparent glass",
+  "page": "Effects",
+  "group": "See-through windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "translucencyEnabled"
+  }
+ },
+ {
+  "key": "inactiveOpacity",
+  "type": "int",
+  "default": 100,
+  "label": "Windows not in front",
+  "help": "",
+  "keywords": "inactive transparent opacity",
+  "page": "Effects",
+  "group": "See-through windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-translucency"
+   ],
+   "key": "Inactive"
+  },
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "unit": "%",
+  "when": {
+   "fx_translucency": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "movingOpacity",
+  "type": "int",
+  "default": 80,
+  "label": "While being moved",
+  "help": "",
+  "keywords": "transparent opacity drag",
+  "page": "Effects",
+  "group": "See-through windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-translucency"
+   ],
+   "key": "MoveResize"
+  },
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "unit": "%",
+  "when": {
+   "fx_translucency": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "dialogOpacity",
+  "type": "int",
+  "default": 100,
+  "label": "Dialogs",
+  "help": "",
+  "keywords": "transparent opacity",
+  "page": "Effects",
+  "group": "See-through windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-translucency"
+   ],
+   "key": "Dialogs"
+  },
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "unit": "%",
+  "when": {
+   "fx_translucency": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "menuOpacity",
+  "type": "int",
+  "default": 100,
+  "label": "Menus of apps",
+  "help": "",
+  "keywords": "transparent opacity",
+  "page": "Effects",
+  "group": "See-through windows",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-translucency"
+   ],
+   "key": "Menus"
+  },
+  "min": 20,
+  "max": 100,
+  "step": 5,
+  "unit": "%",
+  "when": {
+   "fx_translucency": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "fx_wobblywindows",
+  "type": "bool",
+  "default": false,
+  "label": "Wobbly windows",
+  "help": "",
+  "keywords": "effect animation jelly compiz",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "wobblywindowsEnabled"
+  }
+ },
+ {
+  "key": "fx_scale",
+  "type": "bool",
+  "default": true,
+  "label": "Grow and shrink when opening and closing",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "scaleEnabled"
+  }
+ },
+ {
+  "key": "fx_glide",
+  "type": "bool",
+  "default": false,
+  "label": "Glide in",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "glideEnabled"
+  }
+ },
+ {
+  "key": "fx_fade",
+  "type": "bool",
+  "default": false,
+  "label": "Fade in and out",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "fadeEnabled"
+  }
+ },
+ {
+  "key": "fx_fallapart",
+  "type": "bool",
+  "default": false,
+  "label": "Closed windows fall apart",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "fallapartEnabled"
+  }
+ },
+ {
+  "key": "fx_maximize",
+  "type": "bool",
+  "default": true,
+  "label": "Animate maximising",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "maximizeEnabled"
+  }
+ },
+ {
+  "key": "fx_squash",
+  "type": "bool",
+  "default": true,
+  "label": "Minimise by shrinking",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "squashEnabled"
+  }
+ },
+ {
+  "key": "fx_magiclamp",
+  "type": "bool",
+  "default": false,
+  "label": "Minimise like a genie",
+  "help": "Turn off the one above.",
+  "keywords": "effect animation lamp",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "magiclampEnabled"
+  }
+ },
+ {
+  "key": "fx_sheet",
+  "type": "bool",
+  "default": false,
+  "label": "Dialogs slide out of their window",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Moving and opening",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "sheetEnabled"
+  }
+ },
+ {
+  "key": "fx_slide",
+  "type": "bool",
+  "default": true,
+  "label": "Slide between workspaces",
+  "help": "",
+  "keywords": "effect animation desktop",
+  "page": "Effects",
+  "group": "Workspaces",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "slideEnabled"
+  }
+ },
+ {
+  "key": "fx_fadedesktop",
+  "type": "bool",
+  "default": false,
+  "label": "Fade between workspaces",
+  "help": "",
+  "keywords": "effect animation desktop",
+  "page": "Effects",
+  "group": "Workspaces",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "fadedesktopEnabled"
+  }
+ },
+ {
+  "key": "fx_shakecursor",
+  "type": "bool",
+  "default": true,
+  "label": "Shake the mouse to find the pointer",
+  "help": "",
+  "keywords": "effect animation cursor big",
+  "page": "Effects",
+  "group": "Pointer",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "shakecursorEnabled"
+  }
+ },
+ {
+  "key": "fx_mouseclick",
+  "type": "bool",
+  "default": false,
+  "label": "Show clicks",
+  "help": "For recordings.",
+  "keywords": "effect animation cursor rings",
+  "page": "Effects",
+  "group": "Pointer",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "mouseclickEnabled"
+  }
+ },
+ {
+  "key": "fx_trackmouse",
+  "type": "bool",
+  "default": false,
+  "label": "Find the pointer with Ctrl+Super",
+  "help": "",
+  "keywords": "effect animation cursor",
+  "page": "Effects",
+  "group": "Pointer",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "trackmouseEnabled"
+  }
+ },
+ {
+  "key": "fx_zoom",
+  "type": "bool",
+  "default": true,
+  "label": "Zoom with Super and +",
+  "help": "",
+  "keywords": "effect animation magnify accessibility",
+  "page": "Effects",
+  "group": "Seeing better",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "zoomEnabled"
+  }
+ },
+ {
+  "key": "fx_magnifier",
+  "type": "bool",
+  "default": false,
+  "label": "Magnifying glass",
+  "help": "",
+  "keywords": "effect animation accessibility",
+  "page": "Effects",
+  "group": "Seeing better",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "magnifierEnabled"
+  }
+ },
+ {
+  "key": "fx_invert",
+  "type": "bool",
+  "default": false,
+  "label": "Allow inverting colours",
+  "help": "Super+Ctrl+I.",
+  "keywords": "effect animation accessibility",
+  "page": "Effects",
+  "group": "Seeing better",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "invertEnabled"
+  }
+ },
+ {
+  "key": "fx_colorblindnesscorrection",
+  "type": "bool",
+  "default": false,
+  "label": "Correct colours for colour blindness",
+  "help": "",
+  "keywords": "effect animation accessibility",
+  "page": "Effects",
+  "group": "Seeing better",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "colorblindnesscorrectionEnabled"
+  }
+ },
+ {
+  "key": "colorblindMode",
+  "type": "choice",
+  "default": "0",
+  "label": "Kind",
+  "help": "",
+  "keywords": "accessibility",
+  "page": "Effects",
+  "group": "Seeing better",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Effect-colorblindnesscorrection"
+   ],
+   "key": "Mode"
+  },
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3"
+  ],
+  "optionLabels": [
+   "Red weak",
+   "Green weak",
+   "Blue weak",
+   "Greyscale"
+  ],
+  "when": {
+   "fx_colorblindnesscorrection": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "fx_thumbnailaside",
+  "type": "bool",
+  "default": false,
+  "label": "Keep a small copy of a window at the side",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Extra",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "thumbnailasideEnabled"
+  }
+ },
+ {
+  "key": "fx_showfps",
+  "type": "bool",
+  "default": false,
+  "label": "Show frames per second",
+  "help": "",
+  "keywords": "effect animation ",
+  "page": "Effects",
+  "group": "Extra",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Plugins"
+   ],
+   "key": "showfpsEnabled"
+  }
+ },
+ {
+  "key": "singleClick",
+  "type": "bool",
+  "default": false,
+  "label": "Open files with one click",
+  "help": "",
+  "keywords": "double click",
+  "page": "Apps",
+  "group": "Opening things",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "SingleClick"
+  }
+ },
+ {
+  "key": "doubleClickTime",
+  "type": "int",
+  "default": 400,
+  "label": "Longest double click",
+  "help": "",
+  "keywords": "mouse",
+  "page": "Apps",
+  "group": "Opening things",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "DoubleClickInterval"
+  },
+  "min": 200,
+  "max": 1000,
+  "step": 50,
+  "unit": "ms"
+ },
+ {
+  "key": "dndBehaviour",
+  "type": "choice",
+  "default": "AlwaysAsk",
+  "label": "Dragging a file",
+  "help": "",
+  "keywords": "drop move copy",
+  "page": "Apps",
+  "group": "Opening things",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "DndBehavior"
+  },
+  "options": [
+   "AlwaysAsk",
+   "MoveIfSameDevice"
+  ],
+  "optionLabels": [
+   "Ask what to do",
+   "Move it if on the same disk"
+  ]
+ },
+ {
+  "key": "widgetStyle",
+  "type": "choice",
+  "default": "Breeze",
+  "label": "Style of buttons and lists",
+  "help": "",
+  "keywords": "qt theme",
+  "page": "Apps",
+  "group": "Controls",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "widgetStyle"
+  },
+  "options": [
+   "Breeze",
+   "Fusion"
+  ],
+  "optionLabels": [
+   "Breeze",
+   "Fusion"
+  ]
+ },
+ {
+  "key": "buttonIcons",
+  "type": "bool",
+  "default": true,
+  "label": "Icons on buttons",
+  "help": "",
+  "keywords": "",
+  "page": "Apps",
+  "group": "Controls",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "ShowIconsOnPushButtons"
+  }
+ },
+ {
+  "key": "menuIcons",
+  "type": "bool",
+  "default": true,
+  "label": "Icons in menus",
+  "help": "",
+  "keywords": "",
+  "page": "Apps",
+  "group": "Controls",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "ShowIconsInMenuItems"
+  }
+ },
+ {
+  "key": "toolbarStyle",
+  "type": "choice",
+  "default": "TextBesideIcon",
+  "label": "Main toolbars",
+  "help": "",
+  "keywords": "text icons",
+  "page": "Apps",
+  "group": "Controls",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "Toolbar style"
+   ],
+   "key": "ToolButtonStyle"
+  },
+  "options": [
+   "TextBesideIcon",
+   "TextUnderIcon",
+   "TextOnly",
+   "NoText"
+  ],
+  "optionLabels": [
+   "Icon and text",
+   "Text below",
+   "Text",
+   "Icon"
+  ]
+ },
+ {
+  "key": "scrollPage",
+  "type": "bool",
+  "default": false,
+  "label": "Click in a scrollbar scrolls a page",
+  "help": "Off jumps to where you clicked.",
+  "keywords": "",
+  "page": "Apps",
+  "group": "Controls",
+  "store": {
+   "file": "kdeglobals",
+   "group": [
+    "KDE"
+   ],
+   "key": "ScrollbarLeftClickNavigatesByPage"
+  }
+ },
+ {
+  "key": "middlePaste",
+  "type": "bool",
+  "default": true,
+  "label": "Middle click pastes the selection",
+  "help": "",
+  "keywords": "primary clipboard",
+  "page": "Apps",
+  "group": "Clipboard",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "Wayland"
+   ],
+   "key": "EnablePrimarySelection"
+  }
+ },
+ {
+  "key": "repeatDelay",
+  "type": "int",
+  "default": 600,
+  "label": "Held keys repeat after",
+  "help": "",
+  "keywords": "input",
+  "page": "Keyboard and night light",
+  "group": "Keyboard",
+  "store": {
+   "file": "kcminputrc",
+   "group": [
+    "Keyboard"
+   ],
+   "key": "RepeatDelay"
+  },
+  "min": 150,
+  "max": 1500,
+  "step": 50,
+  "unit": "ms"
+ },
+ {
+  "key": "repeatRate",
+  "type": "int",
+  "default": 25,
+  "label": "How fast they repeat",
+  "help": "",
+  "keywords": "input speed",
+  "page": "Keyboard and night light",
+  "group": "Keyboard",
+  "store": {
+   "file": "kcminputrc",
+   "group": [
+    "Keyboard"
+   ],
+   "key": "RepeatRate"
+  },
+  "min": 5,
+  "max": 80,
+  "step": 1,
+  "unit": "/s"
+ },
+ {
+  "key": "numLock",
+  "type": "choice",
+  "default": "2",
+  "label": "Num Lock at login",
+  "help": "",
+  "keywords": "input",
+  "page": "Keyboard and night light",
+  "group": "Keyboard",
+  "store": {
+   "file": "kcminputrc",
+   "group": [
+    "Keyboard"
+   ],
+   "key": "NumLock"
+  },
+  "options": [
+   "0",
+   "1",
+   "2"
+  ],
+  "optionLabels": [
+   "On",
+   "Off",
+   "As it was"
+  ]
+ },
+ {
+  "key": "stickyKeys",
+  "type": "bool",
+  "default": false,
+  "label": "Sticky keys",
+  "help": "Press Shift, Ctrl or Alt one after the other.",
+  "keywords": "accessibility",
+  "page": "Keyboard and night light",
+  "group": "Keyboard",
+  "store": {
+   "file": "kaccessrc",
+   "group": [
+    "Keyboard"
+   ],
+   "key": "StickyKeys"
+  }
+ },
+ {
+  "key": "nightLight",
+  "type": "bool",
+  "default": false,
+  "label": "Warmer colours at night",
+  "help": "",
+  "keywords": "redshift blue",
+  "page": "Keyboard and night light",
+  "group": "Night light",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "NightColor"
+   ],
+   "key": "Active"
+  }
+ },
+ {
+  "key": "nightTemp",
+  "type": "int",
+  "default": 4500,
+  "label": "Warmth",
+  "help": "Lower is warmer.",
+  "keywords": "redshift temperature",
+  "page": "Keyboard and night light",
+  "group": "Night light",
+  "store": {
+   "file": "kwinrc",
+   "group": [
+    "NightColor"
+   ],
+   "key": "NightTemperature"
+  },
+  "min": 1500,
+  "max": 6500,
+  "step": 100,
+  "unit": "K",
+  "when": {
+   "nightLight": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "dimAfterAC",
+  "type": "bool",
+  "default": true,
+  "label": "Dim the screen when idle",
+  "help": "",
+  "keywords": "power",
+  "page": "Power",
+  "group": "Plugged in",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "AC",
+    "Display"
+   ],
+   "key": "DimDisplayWhenIdle"
+  }
+ },
+ {
+  "key": "offWhenAC",
+  "type": "bool",
+  "default": true,
+  "label": "Turn the screen off when idle",
+  "help": "",
+  "keywords": "power",
+  "page": "Power",
+  "group": "Plugged in",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "AC",
+    "Display"
+   ],
+   "key": "TurnOffDisplayWhenIdle"
+  }
+ },
+ {
+  "key": "offAfterAC",
+  "type": "int",
+  "default": 10,
+  "label": "After",
+  "help": "",
+  "keywords": "screen timeout",
+  "page": "Power",
+  "group": "Plugged in",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "AC",
+    "Display"
+   ],
+   "key": "TurnOffDisplayIdleTimeoutSec",
+   "scale": 60
+  },
+  "min": 1,
+  "max": 120,
+  "step": 1,
+  "unit": "min",
+  "when": {
+   "offWhenAC": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "powerButtonAC",
+  "type": "choice",
+  "default": "16",
+  "label": "Power button",
+  "help": "",
+  "keywords": "",
+  "page": "Power",
+  "group": "Plugged in",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "AC",
+    "SuspendAndShutdown"
+   ],
+   "key": "PowerButtonAction"
+  },
+  "options": [
+   "16",
+   "1",
+   "8",
+   "32",
+   "0"
+  ],
+  "optionLabels": [
+   "Ask",
+   "Sleep",
+   "Shut down",
+   "Lock",
+   "Nothing"
+  ]
+ },
+ {
+  "key": "lidAC",
+  "type": "choice",
+  "default": "1",
+  "label": "Closing the lid",
+  "help": "",
+  "keywords": "laptop",
+  "page": "Power",
+  "group": "Plugged in",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "AC",
+    "SuspendAndShutdown"
+   ],
+   "key": "LidAction"
+  },
+  "options": [
+   "1",
+   "32",
+   "64",
+   "8",
+   "0"
+  ],
+  "optionLabels": [
+   "Sleep",
+   "Lock",
+   "Turn the screen off",
+   "Shut down",
+   "Nothing"
+  ]
+ },
+ {
+  "key": "dimAfterBattery",
+  "type": "bool",
+  "default": true,
+  "label": "Dim the screen when idle",
+  "help": "",
+  "keywords": "power",
+  "page": "Power",
+  "group": "On battery",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "Battery",
+    "Display"
+   ],
+   "key": "DimDisplayWhenIdle"
+  }
+ },
+ {
+  "key": "offWhenBattery",
+  "type": "bool",
+  "default": true,
+  "label": "Turn the screen off when idle",
+  "help": "",
+  "keywords": "power",
+  "page": "Power",
+  "group": "On battery",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "Battery",
+    "Display"
+   ],
+   "key": "TurnOffDisplayWhenIdle"
+  }
+ },
+ {
+  "key": "offAfterBattery",
+  "type": "int",
+  "default": 5,
+  "label": "After",
+  "help": "",
+  "keywords": "screen timeout",
+  "page": "Power",
+  "group": "On battery",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "Battery",
+    "Display"
+   ],
+   "key": "TurnOffDisplayIdleTimeoutSec",
+   "scale": 60
+  },
+  "min": 1,
+  "max": 120,
+  "step": 1,
+  "unit": "min",
+  "when": {
+   "offWhenBattery": [
+    true
+   ]
+  }
+ },
+ {
+  "key": "powerButtonBattery",
+  "type": "choice",
+  "default": "16",
+  "label": "Power button",
+  "help": "",
+  "keywords": "",
+  "page": "Power",
+  "group": "On battery",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "Battery",
+    "SuspendAndShutdown"
+   ],
+   "key": "PowerButtonAction"
+  },
+  "options": [
+   "16",
+   "1",
+   "8",
+   "32",
+   "0"
+  ],
+  "optionLabels": [
+   "Ask",
+   "Sleep",
+   "Shut down",
+   "Lock",
+   "Nothing"
+  ]
+ },
+ {
+  "key": "lidBattery",
+  "type": "choice",
+  "default": "1",
+  "label": "Closing the lid",
+  "help": "",
+  "keywords": "laptop",
+  "page": "Power",
+  "group": "On battery",
+  "store": {
+   "file": "powerdevilrc",
+   "group": [
+    "Battery",
+    "SuspendAndShutdown"
+   ],
+   "key": "LidAction"
+  },
+  "options": [
+   "1",
+   "32",
+   "64",
+   "8",
+   "0"
+  ],
+  "optionLabels": [
+   "Sleep",
+   "Lock",
+   "Turn the screen off",
+   "Shut down",
+   "Nothing"
+  ]
  },
  {
   "key": "lockStyle",
@@ -1084,7 +3839,8 @@
    "poster",
    "minimal",
    "terminal",
-   "custom"
+   "custom",
+   "kde"
   ],
   "optionLabels": [
    "Centred",
@@ -1092,7 +3848,8 @@
    "Poster",
    "Minimal",
    "Terminal",
-   "My own"
+   "My own",
+   "KDE's"
   ]
  },
  {
@@ -1191,6 +3948,88 @@
   "max": 60,
   "step": 1,
   "unit": "min"
+ },
+ {
+  "key": "lockGrace",
+  "type": "int",
+  "default": 5,
+  "label": "Unlock without a password for the first",
+  "help": "",
+  "keywords": "grace delay",
+  "page": "Lock and login",
+  "group": "Locking",
+  "store": {
+   "file": "kscreenlockerrc",
+   "group": [
+    "Daemon"
+   ],
+   "key": "LockGrace"
+  },
+  "min": 0,
+  "max": 60,
+  "step": 5,
+  "unit": "s"
+ },
+ {
+  "key": "lockResume",
+  "type": "bool",
+  "default": true,
+  "label": "Lock after sleep",
+  "help": "",
+  "keywords": "resume suspend wake",
+  "page": "Lock and login",
+  "group": "Locking",
+  "store": {
+   "file": "kscreenlockerrc",
+   "group": [
+    "Daemon"
+   ],
+   "key": "LockOnResume"
+  }
+ },
+ {
+  "key": "confirmLogout",
+  "type": "bool",
+  "default": true,
+  "label": "Ask before logging out or shutting down",
+  "help": "",
+  "keywords": "confirm",
+  "page": "Lock and login",
+  "group": "Session",
+  "store": {
+   "file": "ksmserverrc",
+   "group": [
+    "General"
+   ],
+   "key": "confirmLogout"
+  }
+ },
+ {
+  "key": "sessionRestore",
+  "type": "choice",
+  "default": "restorePreviousLogout",
+  "label": "When you log in",
+  "help": "",
+  "keywords": "restore session windows",
+  "page": "Lock and login",
+  "group": "Session",
+  "store": {
+   "file": "ksmserverrc",
+   "group": [
+    "General"
+   ],
+   "key": "loginMode"
+  },
+  "options": [
+   "restorePreviousLogout",
+   "restoreSavedSession",
+   "emptySession"
+  ],
+  "optionLabels": [
+   "Open what was open",
+   "Open a saved session",
+   "Start empty"
+  ]
  },
  {
   "key": "projectFolder",

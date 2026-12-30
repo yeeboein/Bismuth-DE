@@ -1,0 +1,15 @@
+{
+    "about": { "name": "Test OS" },
+    "settingsApp": "test-settings --now",
+    "defaults": { "accent": "#112233", "dockSize": "no number" },
+    "locked": ["dockPosition"],
+    "hidden": ["weather"],
+    "hiddenPages": ["Projects"],
+    "looks": [{ "name": "House", "accent": "#445566" }],
+    "pages": [{ "name": "Updates", "after": "Look", "settings": [
+        { "key": "testos.auto", "type": "bool", "label": "Update by itself", "onChange": "echo $1 > DIR/said" },
+        { "key": "testos.channel", "type": "choice", "options": ["stable", "early"] },
+        { "key": "testos.days", "type": "int", "min": 1, "max": 30, "default": 7, "store": { "file": "testosrc", "group": "Updates", "key": "Days" } },
+        { "key": "", "type": "bool" }, { "key": "x", "type": "nonsense" }],
+        "actions": [{ "label": "Check now", "command": "test-update --check" }] }]
+}

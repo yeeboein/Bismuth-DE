@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config.h"
+#include "kdestore.h"
 #include <QColor>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJSValue>
+#include <QProcess>
+#include <QCryptographicHash>
+#include <QLockFile>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -25,15 +29,13 @@ static void writeJson(const QString &path, const QJsonDocument &doc)
         qWarning("Bismuth could not save %s", qPrintable(path));
 }
 
-Config::Config(const QString &dir, QObject *parent)
+Config::Config(const QString &dir, QObject *parent, bool kde)
     : QQmlPropertyMap(this, parent)
     , m_dir(dir.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/bismuth"_s : dir)
+    , m_kde(kde)
 {
     QDir().mkpath(m_dir);
-    m_schema = readJson(u":/bismuth/schema.json"_s).array();
-    Q_ASSERT(!m_schema.isEmpty());
-    for (const auto &v : std::as_const(m_schema))
-        m_entries.insert(v[u"key"].toString(), v.toObject());
+    readSchema();
 
     // The shell and the settings app are separate programs: each notices what the other writes.
     m_reload.setSingleShot(true);
@@ -45,18 +47,87 @@ Config::Config(const QString &dir, QObject *parent)
     reload();
 }
 
+void Config::readSchema()
+{
+    m_distro = Distro::load(m_dir);
+    const auto builtIn = readJson(u":/bismuth/schema.json"_s).array();
+    Q_ASSERT(!builtIn.isEmpty());
+    const auto add = [this](QJsonObject e) {
+        const QString key = e[u"key"].toString();
+        if (m_entries.contains(key)) {
+            qWarning("There are two settings called %s; keeping the first", qPrintable(key));
+            return;
+        }
+        if (KdeStore::has(e) && !m_kde)
+            return;
+        if (m_distro.hidden.contains(key) || m_distro.hiddenPages.contains(e[u"page"].toString()))
+            e[u"hidden"_s] = true;
+        m_entries.insert(key, e);
+        m_schema.append(e);
+    };
+    for (const auto &v : builtIn)
+        add(v.toObject());
+    for (const auto &v : std::as_const(m_distro.settings))
+        add(v.toObject());
+    // The system's defaults take the place of Bismuth's, so "back to the default" means the system's.
+    for (int i = 0; i < m_schema.size(); ++i) {
+        QJsonObject e = m_schema[i].toObject();
+        const QString key = e[u"key"].toString();
+        if (!m_distro.defaults.contains(key))
+            continue;
+        if (KdeStore::has(e)) {
+            qWarning("The default for %s belongs in %s in /etc/xdg", qPrintable(key), qPrintable(KdeStore::path(e).section(u'/', -1)));
+            continue;
+        }
+        const QVariant v = clean(key, m_distro.defaults.value(key).toVariant());
+        if (!v.isValid()) {
+            qWarning("The system's default for %s makes no sense; ignoring it", qPrintable(key));
+            continue;
+        }
+        e[u"default"_s] = QJsonValue::fromVariant(v);
+        m_schema[i] = e;
+        m_entries[key] = e;
+    }
+}
+
+QVariantMap Config::distro() const
+{
+    return {{u"about"_s, m_distro.about.toVariantMap()}, {u"looks"_s, m_distro.looks.toVariantList()}, {u"pages"_s, m_distro.pages.toVariantList()},
+            {u"hiddenPages"_s, QStringList(m_distro.hiddenPages.begin(), m_distro.hiddenPages.end())}, {u"settingsApp"_s, m_distro.settingsApp}};
+}
+
+bool Config::isChanged(const QString &key) const
+{
+    return KdeStore::has(m_entries.value(key)) ? QJsonValue::fromVariant(value(key)) != m_entries.value(key).value(u"default") : m_user.contains(key);
+}
+
+// Programs save by putting a new file in the place of the old one, which ends the watch on it. So: again, every time.
+void Config::watch()
+{
+    QStringList want{file()};
+    if (m_kde)
+        for (const auto &e : std::as_const(m_entries))
+            if (KdeStore::has(e) && !want.contains(KdeStore::path(e)))
+                want << KdeStore::path(e);
+    const auto have = m_watcher.files();
+    for (const auto &f : std::as_const(want))
+        if (!have.contains(f) && QFile::exists(f))
+            m_watcher.addPath(f);
+}
+
 void Config::reload()
 {
-    if (QFile::exists(file()) && !m_watcher.files().contains(file()))
-        m_watcher.addPath(file());
+    watch();
     const auto doc = readJson(file());
     if (!doc.isObject() && QFileInfo(file()).size() > 0) {
         qWarning("%s is not valid JSON; keeping the settings from before", qPrintable(file()));
         if (count() > 0)
             return;
     }
-    apply(doc.object());
+    apply(doc.object(), m_kde);
     loadHistory();
+    if (m_kde)
+        Q_EMIT kdeChanged();
 }
 
 QVariant Config::defaultOf(const QString &key) const
@@ -90,6 +161,8 @@ QVariant Config::clean(const QString &key, const QVariant &input) const
         return int(std::lround(std::clamp(d, it->value(u"min").toDouble(), it->value(u"max").toDouble())));
     }
     if (type == u"color") {
+        if (it->value(u"optional").toBool() && value.toString().isEmpty())
+            return QString();   // follow the look
         const QColor c = value.metaType() == QMetaType::fromType<QColor>() ? value.value<QColor>() : QColor::fromString(value.toString());
         return c.isValid() ? QVariant(c.name()) : QVariant();
     }
@@ -112,13 +185,23 @@ QVariant Config::clean(const QString &key, const QVariant &input) const
     return value.toString();
 }
 
-void Config::apply(const QJsonObject &user)
+void Config::apply(const QJsonObject &user, bool kdeToo)
 {
     m_user = {};
     QStringList changedKeys;
+    KdeStore store;
     for (const auto &[key, entry] : m_entries.asKeyValueRange()) {
         QVariant v;
-        if (user.contains(key)) {
+        if (KdeStore::has(entry)) {
+            if (!kdeToo)
+                continue;
+            if (!m_distro.locked.contains(key))
+                v = store.read(entry);
+            if (v.isValid())
+                v = clean(key, v);
+        } else if (m_distro.locked.contains(key)) {
+            // the system decides
+        } else if (user.contains(key)) {
             v = clean(key, user.value(key).toVariant());
             if (v.isValid())
                 m_user.insert(key, user.value(key));
@@ -139,19 +222,68 @@ void Config::apply(const QJsonObject &user)
 void Config::write(const QJsonObject &values)
 {
     QJsonObject user = m_user;
+    QList<QJsonObject> kde, distro;
     for (auto it = values.begin(); it != values.end(); ++it) {
-        if (it.value().isNull() || it.value() == m_entries.value(it.key()).value(u"default"))
+        const QJsonObject e = m_entries.value(it.key());
+        if (e.contains(u"onChange"))
+            distro << e;
+        if (KdeStore::has(e)) {
+            KdeStore::write(e, it.value());
+            kde << e;
+        } else if (it.value().isNull() || it.value() == m_entries.value(it.key()).value(u"default"))
             user.remove(it.key());
         else
             user.insert(it.key(), it.value());
     }
-    apply(user);
+    apply(user, !kde.isEmpty());
     save();
+    if (!kde.isEmpty()) {
+        QVariantMap now;
+        for (const auto &e : std::as_const(kde))
+            now.insert(e[u"key"].toString(), value(e[u"key"].toString()));
+        KdeStore::tell(kde, now);
+        watch();
+    }
+    // A distribution's setting can run a command: ["tool", "%v"], or a line for the shell, where the value is $1.
+    for (const auto &e : std::as_const(distro)) {
+        const QVariant v = value(e[u"key"].toString());
+        const QString text = v.metaType() == QMetaType::fromType<QStringList>() ? v.toStringList().join(u',') : v.toString();
+        QStringList run = e[u"onChange"].isArray() ? e[u"onChange"].toVariant().toStringList() : QStringList{u"sh"_s, u"-c"_s, e[u"onChange"].toString(), u"sh"_s, text};
+        if (e[u"onChange"].isArray())
+            run.replaceInStrings(u"%v"_s, text);
+        if (!run.isEmpty() && !QProcess::startDetached(run.first(), run.mid(1)))
+            qWarning("Could not run %s for %s", qPrintable(run.first()), qPrintable(e[u"key"].toString()));
+    }
 }
 
 void Config::save()
 {
     writeJson(file(), QJsonDocument(m_user));
+}
+
+// The shell, the settings app and bismuth-ctl all change the same file. Each takes its turn, and starts from what the last one
+// left: the note that a file changed can come too late, and would then bring back old values.
+Config::Turn::Turn(Config *c)
+    : m_c(c)
+{
+    if (c->m_turns++)
+        return;
+    QDir().mkpath(c->m_dir);
+    // Not in the settings folder itself, because that one is watched.
+    const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    c->m_lock = std::make_unique<QLockFile>((runtime.isEmpty() ? QDir::tempPath() : runtime) + u"/bismuth-settings-%1.lock"_s.arg(QString::fromLatin1(QCryptographicHash::hash(c->m_dir.toUtf8(), QCryptographicHash::Sha1).toHex().first(12))));
+    c->m_lock->setStaleLockTime(5000);
+    c->m_lock->tryLock(1000);   // still go on without it: a change that waits for ever is worse
+    const auto doc = readJson(c->file());
+    if (doc.isObject() && doc.object() != c->m_user)
+        c->apply(doc.object(), c->m_kde);
+    c->loadHistory();
+}
+
+Config::Turn::~Turn()
+{
+    if (!--m_c->m_turns)
+        m_c->m_lock.reset();
 }
 
 bool Config::set(const QString &key, const QVariant &value)
@@ -161,16 +293,20 @@ bool Config::set(const QString &key, const QVariant &value)
 
 bool Config::setMany(const QVariantMap &values, const QString &label)
 {
+    const Turn turn(this);
     QJsonObject before, after;
     for (const auto &[key, raw] : values.asKeyValueRange()) {
         const QVariant v = clean(key, raw);
-        if (!v.isValid())
+        if (!v.isValid() || (isLocked(key) && values.size() == 1))
             return false;
+        if (isLocked(key))
+            continue;   // part of a whole look: use the rest of it
         const auto now = QJsonValue::fromVariant(value(key));
         const auto next = QJsonValue::fromVariant(v);
         if (now == next)
             continue;
-        before.insert(key, m_user.contains(key) ? m_user.value(key) : QJsonValue());
+        const QJsonObject e = m_entries.value(key);
+        before.insert(key, KdeStore::has(e) ? (KdeStore().chosen(e) ? now : QJsonValue()) : m_user.contains(key) ? m_user.value(key) : QJsonValue());
         after.insert(key, next);
     }
     if (after.isEmpty())
@@ -196,7 +332,8 @@ bool Config::setMany(const QVariantMap &values, const QString &label)
 
 void Config::reset(const QString &key)
 {
-    if (m_user.contains(key))
+    const Turn turn(this);
+    if (isChanged(key))
         set(key, defaultOf(key));
 }
 
@@ -210,6 +347,7 @@ QVariantList Config::history() const
 
 bool Config::undo(int id)
 {
+    const Turn turn(this);
     for (auto i = m_history.size(); i-- > 0;) {
         const QJsonObject h = m_history.at(i).toObject();
         if (id != -1 && h[u"id"].toInt() != id)
@@ -225,6 +363,7 @@ bool Config::undo(int id)
 
 bool Config::redo()
 {
+    const Turn turn(this);
     if (m_redo.isEmpty())
         return false;
     const QJsonObject h = m_redo.last().toObject();

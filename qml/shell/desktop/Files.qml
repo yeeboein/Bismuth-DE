@@ -5,9 +5,11 @@ import org.bismuth
 
 GridView {
     id: grid
-    anchors { fill: parent; margins: 20; topMargin: Config.pillGap + Config.pillHeight + 20; bottomMargin: Config.dockSize + 60 }
+    anchors { fill: parent; margins: 20; leftMargin: side("left"); rightMargin: side("right"); topMargin: side("top"); bottomMargin: side("bottom") }
+    function side(s) { return Config.dockEnabled && Config.dockPosition === s ? Config.dockSize + 60 : 20; }
+    readonly property int picture: Config.desktopIconSize
     flow: GridView.FlowTopToBottom
-    cellWidth: 104; cellHeight: 108
+    cellWidth: Math.max(104, picture + 32); cellHeight: picture + 60
     interactive: false
     focus: true
     currentIndex: -1
@@ -19,11 +21,11 @@ GridView {
         required property string fileName
         required property url fileUrl
         required property bool fileIsDir
-        width: 98; height: 102
+        width: grid.cellWidth - 6; height: grid.cellHeight - 6
         radius: Theme.radiusInner
         color: GridView.isCurrentItem ? Qt.alpha(Theme.accent, 0.35) : hover.hovered ? Qt.alpha(Theme.hover, 0.5) : "transparent"
         function open() { Launcher.open(fileUrl); }
-        Icon { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 } size: 48; source: cell.fileIsDir ? "folder" : System.iconFor(cell.fileUrl) }
+        Icon { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 } size: grid.picture; source: cell.fileIsDir ? "folder" : System.iconFor(cell.fileUrl) }
         Label {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 5 }
             height: 38

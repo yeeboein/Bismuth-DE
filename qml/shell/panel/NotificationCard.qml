@@ -38,7 +38,8 @@ Rectangle {
 
     Icon {
         id: pic
-        x: 12; y: 13; size: 36
+        visible: Config.notifIcons
+        x: 12; y: 13; size: visible ? 36 : 0
         source: root.model.image && String(root.model.image) !== "" ? root.model.image : root.model.iconName || root.model.applicationIconName || (root.job ? "document-save" : "dialog-information")
     }
     Column {
@@ -86,7 +87,7 @@ Rectangle {
                 Button {
                     required property string modelData
                     required property int index
-                    readonly property string action: root.model.actionNames[index]
+                    readonly property string action: root.model.actionNames?.[index] ?? ""
                     text: modelData
                     primary: root.call && /accept|answer/i.test(action + modelData)
                     danger: root.call && /decline|reject|hang/i.test(action + modelData)

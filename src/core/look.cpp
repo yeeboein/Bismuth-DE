@@ -2,7 +2,10 @@
 #include "look.h"
 #include "config.h"
 #include "wallpaper.h"
+#include <KConfig>
+#include <KConfigGroup>
 #include <QFile>
+#include <QFont>
 #include <QImageReader>
 #include <QJsonArray>
 #include <QThread>
@@ -10,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <span>
 
 using namespace Qt::StringLiterals;
 
@@ -20,18 +24,70 @@ Look::Look(Config *config, QObject *parent)
     detectSlow();
     update();
     connect(config, &Config::changed, this, &Look::update);
+    connect(config, &Config::kdeChanged, this, [this] { if (!ownTheme()) update(); });
     m_clock.setInterval(60000);
     connect(&m_clock, &QTimer::timeout, this, &Look::update);
 }
 
+bool Look::kdeLayout() const { return m_config->value(u"layout"_s) == u"kde"_s; }
+
+QVariantMap Look::layoutSettings(const QString &layout) const
+{
+    const QString lock = m_config->value(u"lockStyle"_s).toString();
+    QVariantMap v{{u"layout"_s, layout}};
+    // KDE's lock screen comes with KDE's layout, unless you made your own.
+    if (layout == u"kde" && lock != u"custom")
+        v[u"lockStyle"_s] = u"kde"_s;
+    else if (layout == u"dock" && lock == u"kde")
+        v[u"lockStyle"_s] = m_config->defaultOf(u"lockStyle"_s);
+    return v;
+}
+
+bool Look::own(const char *key) const
+{
+    const QString v = m_config->value(QLatin1StringView(key)).toString();
+    return v == u"bismuth" || (v == u"auto" && !kdeLayout());
+}
+
+// With KDE's colours, Spotlight and Settings wear whatever the System Settings say.
+void Look::readKde()
+{
+    KConfig cfg(u"kdeglobals"_s, KConfig::CascadeConfig);
+    const auto get = [&](const char *group, const char *key, const char *fallback) { return KConfigGroup(&cfg, QLatin1StringView(group)).readEntry(key, QColor(QLatin1StringView(fallback))); };
+    const QColor bg = get("Colors:Window", "BackgroundNormal", "#eff0f1"), text = get("Colors:Window", "ForegroundNormal", "#232629");
+    const QColor accent = get("General", "AccentColor", get("Colors:Selection", "BackgroundNormal", "#3daee9").name().toLatin1().constData());
+    m_dark = bg.lightnessF() < 0.5;
+    const auto mix = [&](double t) { return QColor::fromRgbF(bg.redF() + (text.redF() - bg.redF()) * t, bg.greenF() + (text.greenF() - bg.greenF()) * t, bg.blueF() + (text.blueF() - bg.blueF()) * t); };
+    m_colors = palette(accent, m_dark, {{u"bg"_s, bg}, {u"text"_s, text}, {u"surface"_s, get("Colors:View", "BackgroundNormal", "#ffffff")},
+                                        {u"raised"_s, mix(0.07)}, {u"hover"_s, mix(0.14)}, {u"line"_s, mix(0.2)}, {u"soft"_s, mix(0.68)},
+                                        {u"good"_s, get("Colors:Window", "ForegroundPositive", "#27ae60")}, {u"warn"_s, get("Colors:Window", "ForegroundNeutral", "#f67400")},
+                                        {u"bad"_s, get("Colors:Window", "ForegroundNegative", "#da4453")}});
+    QFont font;
+    font.fromString(KConfigGroup(&cfg, u"General"_s).readEntry("font", u"Noto Sans,10"_s));
+    m_font = {font.family(), std::max(6, font.pointSize())};
+}
+
 void Look::update()
 {
+    if (!ownTheme()) {
+        m_clock.stop();
+        readKde();
+        Q_EMIT changed();
+        return;
+    }
+    m_font = {m_config->value(u"fontFamily"_s).toString(), m_config->value(u"fontSize"_s).toInt()};
     const QString scheme = m_config->value(u"scheme"_s).toString();
     const int hour = QTime::currentTime().hour();
     m_dark = scheme == u"auto" ? (hour < 7 || hour >= 19) : scheme == u"dark";
     if ((scheme == u"auto") != m_clock.isActive())
         scheme == u"auto" ? m_clock.start() : m_clock.stop();
-    m_colors = palette(QColor(m_config->value(u"accent"_s).toString()), m_dark);
+    QHash<QString, QColor> own;
+    for (const char *name : {"bg", "surface", "raised", "hover", "line", "text", "soft", "onAccent", "good", "warn", "bad"}) {
+        const QString n = QLatin1StringView(name);
+        if (const QColor c(m_config->value(u"color"_s + n.at(0).toUpper() + n.mid(1)).toString()); c.isValid())
+            own.insert(n, c);
+    }
+    m_colors = palette(QColor(m_config->value(u"accent"_s).toString()), m_dark, own);
     Q_EMIT changed();
 }
 
@@ -47,20 +103,22 @@ static double contrast(const QColor &a, const QColor &b)
     return (std::max(x, y) + 0.05) / (std::min(x, y) + 0.05);
 }
 
-QVariantMap Look::palette(const QColor &accent, bool dark)
+QVariantMap Look::palette(const QColor &accent, bool dark, const QHash<QString, QColor> &own)
 {
     const double h = std::max(0.f, accent.hslHueF());
     const double tint = std::min(1.0, accent.hslSaturationF() * 1.2);   // a grey accent gives grey surfaces
     auto grey = [&](double s, double l) { return QColor::fromHslF(h, s * tint, l); };
     // Accent-coloured text must stay readable on the background, whatever accent was picked.
-    const QColor bg = dark ? grey(0.16, 0.085) : grey(0.24, 0.945);
+    const QColor bg = own.value(u"bg"_s, dark ? grey(0.16, 0.085) : grey(0.24, 0.945));
+    if (own.contains(u"bg"_s))
+        dark = bg.lightnessF() < 0.5;
     QColor accentText = accent;
     for (int i = 0; i < 40 && contrast(accentText, bg) < 4.6; ++i) {
         const double l = std::clamp(accentText.lightnessF() + (dark ? 0.02 : -0.02), 0.0, 1.0);
         accentText = QColor::fromHslF(h, accent.hslSaturationF(), l);
     }
     const QColor ink = QColor::fromHslF(h, 0.3 * tint, 0.07);
-    return {
+    QVariantMap out{
         {u"bg"_s, bg},
         {u"surface"_s, dark ? grey(0.15, 0.125) : grey(0.3, 0.985)},
         {u"raised"_s, dark ? grey(0.14, 0.185) : grey(0.2, 0.895)},
@@ -75,6 +133,9 @@ QVariantMap Look::palette(const QColor &accent, bool dark)
         {u"warn"_s, QColor(dark ? u"#e8c069"_s : u"#8a5a00"_s)},
         {u"bad"_s, QColor(dark ? u"#f08a8d"_s : u"#b3261e"_s)},
     };
+    for (const auto &[name, c] : own.asKeyValueRange())
+        out[name] = c;
+    return out;
 }
 
 // ---- slow computers ---------------------------------------------------------------------------------------------
@@ -158,17 +219,32 @@ namespace
 struct Field {
     const char *key;
     int bits;
+    int from = -1;   // what 0 means, where the smallest value has changed since
 };
-constexpr Field fields[] = {
-    {"accent", 24}, {"scheme", 2}, {"cornerRadius", 6}, {"panelOpacity", 4}, {"blur", 1}, {"fontFamily", 4},
+// Version 1 had a pill at the top of the screen. Its fields are still read, and then dropped.
+constexpr Field version1[] = {
+    {"accent", 24}, {"scheme", 2}, {"cornerRadius", 6}, {"panelOpacity", 4, 40}, {"blur", 1}, {"fontFamily", 4},
+    {"fontSize", 4, 8}, {"animations", 2}, {"animSpeed", 5}, {"wallpaperStyle", 3}, {"dockSize", 6}, {"dockZoom", 5},
+    {"dockGap", 5}, {"dockSpacing", 5}, {"dockPosition", 2}, {"dockIndicator", 2}, {nullptr, 4}, {nullptr, 5},
+    {nullptr, 2}, {"lockStyle", 3}, {"titleButtons", 1}, {"titleHeight", 4, 22},
+};
+constexpr Field version2[] = {
+    {"accent", 24}, {"scheme", 2}, {"cornerRadius", 6}, {"panelOpacity", 5}, {"blur", 1}, {"borderWidth", 3}, {"fontFamily", 4},
     {"fontSize", 4}, {"animations", 2}, {"animSpeed", 5}, {"wallpaperStyle", 3}, {"dockSize", 6}, {"dockZoom", 5},
-    {"dockGap", 5}, {"dockSpacing", 5}, {"dockPosition", 2}, {"dockIndicator", 2}, {"pillHeight", 4}, {"pillGap", 5},
-    {"pillAlign", 2}, {"lockStyle", 3}, {"titleButtons", 1}, {"titleHeight", 4},
+    {"dockGap", 5}, {"dockSpacing", 5}, {"dockPosition", 2}, {"dockIndicator", 2}, {"dockStyle", 1}, {"dockAlign", 2},
+    {"statusEnabled", 1}, {"lockStyle", 3}, {"winBorder", 4}, {"winCorner", 6}, {"titleBar", 2}, {"titleButtons", 2},
+    {"titleHeight", 5}, {"titleAlign", 2}, {"buttonStyle", 2}, {"tilingGap", 6},
 };
+std::span<const Field> fieldsOf(quint32 version)
+{
+    if (version == 1)
+        return version1;
+    return version == 2 ? std::span<const Field>(version2) : std::span<const Field>();
+}
 // Position in this list is what the code stores. Only add to the end.
 const QStringList fonts = {u"Inter"_s, u"Noto Sans"_s, u"Cantarell"_s, u"Ubuntu"_s, u"Roboto"_s, u"IBM Plex Sans"_s, u"Fira Sans"_s,
                            u"Source Sans 3"_s, u"Open Sans"_s, u"Lato"_s, u"JetBrains Mono"_s, u"Atkinson Hyperlegible"_s, u"Nunito"_s, u"DejaVu Sans"_s};
-constexpr quint32 codeVersion = 1;
+constexpr quint32 codeVersion = 2;
 const QString digits = u"0123456789ABCDEFGHJKMNPQRSTVWXYZ"_s;
 
 int checksum(const QList<bool> &bits)
@@ -190,7 +266,7 @@ QString Look::code() const
 {
     QList<bool> bits;
     push(bits, codeVersion, 4);
-    for (const Field &f : fields) {
+    for (const Field &f : version2) {
         const QString key = QString::fromLatin1(f.key);
         const QVariantMap e = m_config->entry(key);
         const QVariant v = m_config->value(key);
@@ -236,6 +312,12 @@ QVariantMap Look::decode(const QString &input) const
             return {};
         push(bits, quint32(v), 5);
     }
+    quint32 version = 0;
+    for (int i = 0; i < 4 && i < bits.size(); ++i)
+        version = version * 2 + bits[i];
+    const auto fields = fieldsOf(version);
+    if (fields.empty())
+        return {};
     int total = 4 + 8;
     for (const Field &f : fields)
         total += f.bits;
@@ -252,11 +334,13 @@ QVariantMap Look::decode(const QString &input) const
     pos = int(body.size());
     if (take(8) != quint32(checksum(body)))
         return {};
-    pos = 0;
-    if (take(4) != codeVersion)
-        return {};
+    pos = 4;
     QVariantMap out;
     for (const Field &f : fields) {
+        if (!f.key) {
+            take(f.bits);
+            continue;
+        }
         const QString key = QString::fromLatin1(f.key);
         const QVariantMap e = m_config->entry(key);
         const QString type = e[u"type"_s].toString();
@@ -274,7 +358,7 @@ QVariantMap Look::decode(const QString &input) const
             if (n < quint32(fonts.size()))
                 out[key] = fonts[n];
         } else {
-            const int v = e[u"min"_s].toInt() + int(n) * e[u"step"_s].toInt();
+            const int v = (f.from >= 0 ? f.from : e[u"min"_s].toInt()) + int(n) * e[u"step"_s].toInt();
             if (v > e[u"max"_s].toInt())
                 return {};
             out[key] = v;

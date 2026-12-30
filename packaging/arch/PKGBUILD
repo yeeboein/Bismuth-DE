@@ -1,12 +1,12 @@
 # Maintainer: yeeboein
 pkgname=bismuth-de-git
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="A calm, very customisable desktop on KDE's window engine"
 arch=(x86_64 aarch64)
 url="https://github.com/yeeboein/Bismuth-DE"
 license=(GPL-3.0-or-later)
-depends=(plasma-workspace kwin kscreenlocker kdecoration layer-shell-qt milou kirigami libplasma
+depends=(plasma-workspace plasma-desktop kwin kscreenlocker kdecoration layer-shell-qt milou kirigami libplasma
          plasma-nm bluedevil bluez-qt plasma-pa powerdevil polkit-kde-agent systemsettings
          kconfig kcoreaddons kglobalaccel kservice kio kwindowsystem
          qt6-declarative qt6-wayland breeze breeze-icons dolphin konsole inter-font noto-fonts-emoji)
@@ -17,7 +17,7 @@ sha256sums=(SKIP)
 
 pkgver() {
   cd Bismuth-DE
-  printf '0.1.0.r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  printf '0.2.0.r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 build() {
   cmake -S Bismuth-DE -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr

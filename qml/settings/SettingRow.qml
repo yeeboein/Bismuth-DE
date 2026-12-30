@@ -12,6 +12,10 @@ Item {
     readonly property var value: Config[s.key]
     readonly property bool wide: s.type === "list" || (s.type === "choice" && (s.optionLabels ?? s.options ?? []).join("").length + 4 * s.options.length > 44) || s.type === "color" || width < 520
     width: parent?.width ?? 0
+    // Some settings only mean something together with another.
+    readonly property bool fits: { const w = s.when; if (w) for (const k in w) if (!w[k].includes(Config[k])) return false; return true; }
+    readonly property bool locked: Config.isLocked(s.key)
+    visible: fits
     implicitHeight: Math.max(60, wide ? words.height + control.height + 40 : Math.max(words.height, control.height) + 26)
     function set(v) { Config.set(s.key, v); }
     readonly property bool changed: { root.value; return Config.isChanged(s.key); }
@@ -32,10 +36,10 @@ Item {
         width: root.wide ? parent.width - 80 : parent.width - control.width - 76
         spacing: 2
         Label { width: parent.width; text: root.s.label ?? ""; wrapMode: Text.Wrap }
-        Label { width: parent.width; visible: text !== ""; text: root.s.help ?? ""; soft: true; scaleBy: 0.9; wrapMode: Text.Wrap }
+        Label { width: parent.width; visible: text !== ""; text: root.locked ? qsTr("Set by your system.") : root.s.help ?? ""; soft: true; scaleBy: 0.9; wrapMode: Text.Wrap }
     }
     Button {
-        visible: root.changed
+        visible: root.changed && !root.locked
         anchors { right: parent.right; rightMargin: 10; top: root.wide ? parent.top : undefined; topMargin: 10; verticalCenter: root.wide ? undefined : parent.verticalCenter }
         width: 28; height: 28; flat: true; icon: "edit-clear-history"; iconSize: 16
         tip: qsTr("Back to the default for %1").arg(root.s.label)
@@ -43,10 +47,12 @@ Item {
     }
     Loader {
         id: control
+        enabled: !root.locked
+        opacity: enabled ? 1 : 0.5
         x: root.wide ? 18 : parent.width - width - 46
         y: root.wide ? words.y + words.height + 12 : (root.height - height) / 2
         width: root.wide ? parent.width - 64 : implicitWidth
-        sourceComponent: ({ bool: toggle, int: number, choice: choice, color: colour, font: font, icons: icons, file: path, folder: path, list: list })[root.s.type] ?? words_
+        sourceComponent: ({ bool: toggle, int: number, choice: choice, color: colour, font: font, icons: icons, cursors: cursors, file: path, folder: path, list: list })[root.s.type] ?? words_
     }
 
     Component { id: toggle; Switch { name: root.s.label; checked: root.value === true; onToggled: on => root.set(on) } }
@@ -61,7 +67,7 @@ Item {
                 value: (root.value - root.s.min) / (root.s.max - root.s.min)
                 onMoved: v => { const st = root.s.step ?? 1; root.set(Math.round((root.s.min + v * (root.s.max - root.s.min)) / st) * st); }
             }
-            Label { width: 58; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: root.value + (root.s.unit ? (root.s.unit === "%" ? "" : " ") + root.s.unit : ""); font.features: ({ "tnum": 1 }) }
+            Label { width: 58; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: root.s.special?.[root.value] ?? root.value + (root.s.unit ? (root.s.unit === "%" ? "" : " ") + root.s.unit : ""); font.features: ({ "tnum": 1 }) }
         }
     }
     Component {
@@ -86,6 +92,7 @@ Item {
         id: colour
         Flow {
             spacing: 8
+            Button { visible: !!root.s.optional; height: 34; text: qsTr("Automatic"); primary: root.value === ""; onClicked: root.set("") }
             Repeater {
                 model: ["#3fb8a9", "#4c9be8", "#7c83f2", "#b07cf0", "#e276b4", "#ee6b6e", "#f08a4b", "#e0b040", "#8bbf56", "#8f9aa8"]
                 Rectangle {
@@ -104,12 +111,13 @@ Item {
                 }
             }
             Field { width: 110; height: 34; text: root.value; onAccepted: root.set(text) }
-            Button { height: 34; text: qsTr("Pick…"); onClicked: { pick.selectedColor = root.value; pick.open(); } }
+            Button { height: 34; text: qsTr("Pick…"); onClicked: { pick.selectedColor = root.value || Theme.accent; pick.open(); } }
             ColorDialog { id: pick; onAccepted: root.set(String(selectedColor)) }
         }
     }
-    Component { id: font; Picker { name: root.s.label; text: root.value; options: () => System.fonts(root.s.key === "monoFont").map(f => ({ text: f, value: f, family: f })); onPicked: v => root.set(v) } }
+    Component { id: font; Picker { name: root.s.label; text: root.value || qsTr("Automatic"); options: () => (root.s.default === "" ? [{ text: qsTr("Automatic"), value: "" }] : []).concat(System.fonts(root.s.key === "monoFont").map(f => ({ text: f, value: f, family: f }))); onPicked: v => root.set(v) } }
     Component { id: icons; Picker { name: root.s.label; readonly property var all: System.iconThemes(); text: all.find(t => t.id === root.value)?.name ?? root.value; options: () => all.map(t => ({ text: t.name, value: t.id })); onPicked: v => root.set(v) } }
+    Component { id: cursors; Picker { name: root.s.label; readonly property var all: System.cursorThemes(); text: all.find(t => t.id === root.value)?.name ?? root.value; options: () => all.map(t => ({ text: t.name, value: t.id })); onPicked: v => root.set(v) } }
     Component {
         id: path
         Row {
@@ -124,5 +132,5 @@ Item {
         id: words_
         Field { width: 240; text: root.value ?? ""; placeholder: root.s.placeholder ?? ""; onAccepted: root.set(text); input.onEditingFinished: if (text !== root.value) root.set(text) }
     }
-    Component { id: list; ListEditor { key: root.s.key; items: root.value ?? []; onEdited: v => root.set(v) } }
+    Component { id: list; ListEditor { key: root.s.key; options: root.s.options ?? []; labels: root.s.optionLabels ?? []; items: root.value ?? []; onEdited: v => root.set(v) } }
 }

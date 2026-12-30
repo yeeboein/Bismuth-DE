@@ -3,7 +3,7 @@ import QtQuick
 import org.bismuth
 import "services"
 import "dock"
-import "pill"
+import "panel"
 import "spotlight"
 import "desktop"
 
@@ -14,25 +14,26 @@ Parts {
 
     readonly property var mainScreen: Application.screens[0]
 
+    // In the KDE layout Plasma draws the desktop, the panel, notifications and volume popups.
     Instantiator {
-        model: Application.screens
+        model: KdeLayout ? [] : Application.screens
         delegate: DesktopWindow { required property var modelData; screen: modelData; theMenu: theMenuWindow }
     }
     Instantiator {
         id: docks
-        model: !Config.dockEnabled ? [] : Config.dockScreens === "all" ? Application.screens : [root.mainScreen]
-        delegate: Dock { required property var modelData; screen: modelData; menu: theMenuWindow; onSpotlight: spotlight.toggle() }
-    }
-    Instantiator {
-        id: pills
-        model: !Config.pillEnabled ? [] : Config.pillScreens === "all" ? Application.screens : [root.mainScreen]
-        delegate: Pill { required property var modelData; screen: modelData; main: modelData === root.mainScreen; menu: theMenuWindow }
+        model: !(KdeLayout ? Config.kdeDock : Config.dockEnabled) ? [] : Config.dockScreens === "all" ? Application.screens : [root.mainScreen]
+        delegate: Dock { id: one; required property var modelData; screen: modelData; menu: theMenuWindow; onSpotlight: spotlight.toggle(); onCentre: page => root.centre(one, page) }
     }
     Spotlight { id: spotlight; screen: root.mainScreen }
-    Popups { screen: root.mainScreen }
     Menu { id: theMenuWindow }
+    property var centreWindow: KdeLayout ? null : centreComponent.createObject(root)
+    property Component centreComponent: Component { Centre { screen: root.mainScreen; menu: theMenuWindow } }
+    Instantiator { model: KdeLayout ? 0 : 1; delegate: Popups { screen: root.mainScreen } }
+    Instantiator { model: KdeLayout ? 0 : 1; delegate: Osd { screen: root.mainScreen } }
+    function centre(dock, page) { spotlight.hide(); centreWindow?.toggle(dock ?? (docks.count ? docks.objectAt(0) : null), page); }
+    function say(icon, text) { KdeLayout ? Shell.plasmaSays(icon, text) : System.osd("text", icon, -1, text); }
 
-    Component.onCompleted: { Theme.glass = Shell.canBlur() && Config.blur; Services.notifications; Tray.items; Projects.current; }
+    Component.onCompleted: { Theme.glass = Shell.canBlur() && Config.blur; Services.notifications; if (!KdeLayout) Tray.items; Projects.current; }
 
     function open(what) {
         switch (what) {
@@ -41,7 +42,8 @@ Parts {
         case "clipboard": spotlight.show("clip "); break;
         case "emoji": spotlight.show(":"); break;
         case "saveproject": spotlight.saveProject(); break;
-        case "control": spotlight.hide(); if (pills.count) pills.objectAt(0).toggle(); break;
+        case "control": root.centre(null, ""); break;
+        case "calendar": root.centre(null, "calendar"); break;
         case "dock": if (docks.count) docks.objectAt(0).takeKeyboard(); break;
         case "settings": Launcher.settings(); break;
         case "widgets": Config.set("widgets", true); Services.editWidgets = !Services.editWidgets; break;
@@ -61,16 +63,19 @@ Parts {
         case "lock": System.lock(); break;
         case "logout": case "shutdown": case "reboot": case "suspend": System.leave(name); break;
         case "undo": Config.undo(); break;
+        case "layout": root.useLayout(arg === "dock" || arg === "kde" ? arg : KdeLayout ? "dock" : "kde"); break;
         case "widgets": open("widgets"); break;
         case "timer": Services.addTimer(Number(arg) || 5, rest.join(" ")); break;
         case "dock": if (docks.count) docks.objectAt(0).openNumber(Number(arg)); break;
         default: Shell.log("Unknown action: " + what);
         }
     }
+    function useLayout(which) { Config.setMany(Look.layoutSettings(which), which === "kde" ? qsTr("KDE layout") : qsTr("Dock layout")); }
     Connections { target: Shell; function onOpenRequested(what) { root.open(what); } function onActionRequested(what) { root.act(what); } }
     Connections { target: Finder; function onShellAction(name) { root.act(name); } function onNoted() { System.notesChanged(); } }
     Connections { target: Config; function onChanged() { Theme.glass = Shell.canBlur() && Config.blur; } }
-    Connections { target: Projects; function onMessage(text) { System.osd("text", "folder-development", -1, text); } }
+    Connections { target: KdeLayout ? System : null; function onOsd(kind, icon, percent, text) { if (percent < 0) Shell.plasmaSays(icon, text); } }
+    Connections { target: Projects; function onMessage(text) { root.say("folder-development", text); } }
 
     // Animations that can't keep up are worse than none. Watched only while something moves.
     FrameAnimation {

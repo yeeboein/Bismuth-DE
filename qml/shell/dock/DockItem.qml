@@ -31,7 +31,7 @@ Item {
     // ---- where -------------------------------------------------------------------------------------------------------
     readonly property real size: place.size
     readonly property real lift: dock.box ? dock.pad + (Config.dockIndicator === "none" ? 0 : 4) : 0
-    readonly property real fromEdge: (dock.upright ? (dock.atLeft ? dock.box.x : dock.width - dock.box.x - dock.box.width) : dock.height - dock.box.y - dock.box.height) + lift
+    readonly property real fromEdge: (dock.upright ? (dock.atLeft ? dock.box.x : dock.width - dock.box.x - dock.box.width) : dock.atTop ? dock.box.y : dock.height - dock.box.y - dock.box.height) + lift
     x: dock.upright ? dock.across(fromEdge, size) : place.at
     y: dock.upright ? place.at : dock.across(fromEdge, size)
     width: size
@@ -51,7 +51,7 @@ Item {
             running: root.starting && Look.animate
             loops: Animation.Infinite
             alwaysRunToEnd: true
-            NumberAnimation { to: -root.dock.icon * 0.22; duration: Theme.duration * 1.4; easing.type: Easing.OutQuad }
+            NumberAnimation { to: (root.dock.atTop ? 1 : -1) * root.dock.icon * 0.22; duration: Theme.duration * 1.4; easing.type: Easing.OutQuad }
             NumberAnimation { to: 0; duration: Theme.duration * 1.4; easing.type: Easing.InQuad }
         }
         Rectangle {
@@ -90,7 +90,7 @@ Item {
         visible: root.running && Config.dockIndicator !== "none"
         spacing: 3
         x: root.dock.upright ? (root.dock.atLeft ? -7 - width / 2 + 2 : parent.width + 4) : (parent.width - width) / 2
-        y: root.dock.upright ? (parent.height - height) / 2 : parent.height + 3
+        y: root.dock.upright ? (parent.height - height) / 2 : root.dock.atTop ? -height - 3 : parent.height + 3
         rotation: root.dock.upright ? 90 : 0
         Repeater {
             model: Config.dockIndicator === "dot" ? Math.min(3, Math.max(1, root.children)) : 1
@@ -117,7 +117,7 @@ Item {
         width: tip.implicitWidth + 22
         height: 30
         x: root.dock.upright ? (root.dock.atLeft ? parent.width + 12 : -width - 12) : (parent.width - width) / 2
-        y: root.dock.upright ? (parent.height - height) / 2 : -height - 8
+        y: root.dock.upright ? (parent.height - height) / 2 : root.dock.atTop ? parent.height + 8 : -height - 8
         Label { id: tip; anchors.centerIn: parent; text: root.name }
     }
 
@@ -140,7 +140,7 @@ Item {
     function pinId() { return String(m?.LauncherUrlWithoutIcon ?? "").replace(/^applications:/, "").replace(/^file:.*\//, ""); }
     function openMenu() {
         const at = root.mapToItem(null, width / 2, 0), s = dock.screen;
-        const p = dock.upright ? Qt.point(dock.atLeft ? dock.width + 130 : s.width - dock.width - 130, at.y) : Qt.point(at.x, s.height - dock.thick - Config.dockGap - 12);
+        const p = dock.upright ? Qt.point(dock.atLeft ? dock.width + 130 : s.width - dock.width - 130, at.y) : Qt.point(at.x, dock.atTop ? dock.thick + Config.dockGap + 12 : s.height - dock.thick - Config.dockGap - 12);
         const settings = { text: qsTr("Dock settings"), icon: "configure", run: () => Launcher.settings("Dock") };
         if (isSpotlight) return dock.menu.show(s, p, [settings, { text: qsTr("Remove from dock"), icon: "window-unpin", run: () => Config.set("dockSpotlight", false) }]);
         if (isTrash) return dock.menu.show(s, p, [{ text: qsTr("Open"), icon: "document-open", run: () => Launcher.open("trash:/") },

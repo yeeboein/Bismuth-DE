@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.22)
-project(bismuth VERSION 0.1.0 LANGUAGES CXX)
+project(bismuth VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,7 +28,7 @@ add_compile_definitions(
 add_compile_options(-Wall -Wextra)
 
 add_library(bismuthcore SHARED
-    src/core/applier.cpp src/core/bismuth.cpp src/core/config.cpp src/core/finder.cpp src/core/launcher.cpp src/core/look.cpp
+    src/core/applier.cpp src/core/bismuth.cpp src/core/config.cpp src/core/distro.cpp src/core/finder.cpp src/core/kdestore.cpp src/core/launcher.cpp src/core/look.cpp
     src/core/maths.cpp src/core/procinfo.cpp src/core/projects.cpp src/core/system.cpp src/core/tray.cpp src/core/wallpaper.cpp)
 qt_add_resources(bismuthcore data PREFIX /bismuth BASE data FILES data/schema.json data/emoji.tsv)
 target_include_directories(bismuthcore PUBLIC src/core)
@@ -40,8 +40,8 @@ add_library(bismuthplugin MODULE src/plugin/plugin.cpp)
 target_link_libraries(bismuthplugin PRIVATE bismuthcore Qt6::Qml)
 set_target_properties(bismuthplugin PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/bismuth)
 
-add_executable(bismuth-shell src/shell/main.cpp src/shell/shell.cpp)
-target_link_libraries(bismuth-shell PRIVATE bismuthcore Qt6::Widgets Qt6::Quick KF6::GlobalAccel KF6::WindowSystem)
+add_executable(bismuth-shell src/shell/main.cpp src/shell/plasma.cpp src/shell/shell.cpp)
+target_link_libraries(bismuth-shell PRIVATE bismuthcore Qt6::Widgets Qt6::Quick KF6::ConfigCore KF6::GlobalAccel KF6::WindowSystem)
 add_executable(bismuth-settings src/settings/main.cpp)
 target_link_libraries(bismuth-settings PRIVATE Qt6::DBus Qt6::Quick)
 add_executable(bismuth-ctl src/ctl/main.cpp)

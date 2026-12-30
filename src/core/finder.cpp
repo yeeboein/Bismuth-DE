@@ -7,6 +7,8 @@
 #include "projects.h"
 #include <KApplicationTrader>
 #include <KGlobalShortcutInfo>
+#include <KConfig>
+#include <KConfigGroup>
 #include <KPluginMetaData>
 #include <KService>
 #include <KShell>
@@ -228,7 +230,7 @@ Finder::Results Finder::special(const QString &raw, bool *handled)
     if (const auto m = timer.match(raw); m.hasMatch()) {
         const QString unit = m.captured(2).toLower();
         const double minutes = m.captured(1).toDouble() * (unit.startsWith(u's') ? 1 / 60.0 : unit.startsWith(u'h') ? 60 : 1);
-        return {item(tr("Start a timer: %1").arg(raw.mid(6)), tr("It counts down in the pill"), u"chronometer"_s, tr("Timer"), u"shell"_s,
+        return {item(tr("Start a timer: %1").arg(raw.mid(6)), tr("It counts down next to the clock"), u"chronometer"_s, tr("Timer"), u"shell"_s,
                      QString(u"timer %1 %2"_s.arg(minutes).arg(m.captured(3))))};
     }
     static const QRegularExpression ask(u"\\b(key ?binds?|key ?bindings?|short ?cuts?|hot ?keys?|keys)\\b|^(how (do|can) (i|you)|how to)\\b"_s);
@@ -322,13 +324,32 @@ QVariantList Finder::kdeModules()
     static const QVariantList modules = [] {
         QVariantList r;
         QSet<QString> seen;
+        // System Settings keeps its groups in small files: id -> { name, parent, weight }
+        struct Group { QString name, parent; int weight; };
+        QHash<QString, Group> groups;
+        const auto dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"systemsettings/categories"_s, QStandardPaths::LocateDirectory);
+        for (const auto &d : dirs) {
+            const auto files = QDir(d).entryInfoList({u"*.desktop"_s});
+            for (const auto &f : files) {
+                const KConfig cfg(f.filePath(), KConfig::SimpleConfig);
+                const KConfigGroup g(&cfg, u"Desktop Entry"_s);
+                const QString id = g.readEntry("X-KDE-System-Settings-Category");
+                groups.insert(id, {id == u"rootcategory" ? QObject::tr("Overview") : g.readEntry("Name"), g.readEntry("X-KDE-System-Settings-Parent-Category"), g.readEntry("X-KDE-Weight", 100)});
+            }
+        }
+        const auto top = [&](QString id) {
+            for (int i = 0; i < 5 && groups.contains(id) && !groups[id].parent.isEmpty(); ++i)
+                id = groups[id].parent;
+            return groups.value(id, {QObject::tr("Other"), {}, 1000});
+        };
         for (const auto &ns : {u"plasma/kcms/systemsettings"_s, u"plasma/kcms/systemsettings_qwidgets"_s}) {
             const auto found = KPluginMetaData::findPlugins(ns);
             for (const auto &m : found) {
                 if (seen.contains(m.pluginId()) || m.isHidden())
                     continue;
                 seen << m.pluginId();
-                r << QVariantMap{{u"title"_s, m.name()}, {u"sub"_s, m.description()}, {u"icon"_s, m.iconName()}, {u"id"_s, m.pluginId()},
+                const Group g = top(m.value(u"X-KDE-System-Settings-Parent-Category"_s));
+                r << QVariantMap{{u"title"_s, m.name()}, {u"sub"_s, m.description()}, {u"icon"_s, m.iconName()}, {u"id"_s, m.pluginId()}, {u"group"_s, g.name}, {u"weight"_s, g.weight},
                                  {u"words"_s, QString(m.value(u"X-KDE-Keywords"_s) + u' ' + m.value(u"X-KDE-System-Settings-Parent-Category"_s))}};
             }
         }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "applier.h"
+#include "keys.h"
 #include "config.h"
 #include "look.h"
 #include <KConfig>
@@ -16,7 +17,7 @@
 
 using namespace Qt::StringLiterals;
 
-static const QStringList touched = {u"kdeglobals"_s, u"kwinrc"_s, u"konsolerc"_s, u"kscreenlockerrc"_s};
+static const QStringList touched = {u"kdeglobals"_s, u"kwinrc"_s, u"konsolerc"_s, u"kscreenlockerrc"_s, u"kcminputrc"_s, u"powerdevilrc"_s, u"ksmserverrc"_s, u"klaunchrc"_s, u"kaccessrc"_s};
 
 static QString configHome()
 {
@@ -32,6 +33,14 @@ Applier::Applier(Config *config, Look *look, QObject *parent)
     m_soon.setInterval(250);   // a dragged slider applies when it settles
     connect(&m_soon, &QTimer::timeout, this, &Applier::applyNow);
     connect(look, &Look::changed, &m_soon, qOverload<>(&QTimer::start));
+    connect(config, &Config::changed, this, [this](const QStringList &keys) {
+        if (!keys.contains(u"wallpaperFile"_s) && !keys.contains(u"wallpaperStyle"_s) && !keys.contains(u"accentFromWallpaper"_s))
+            return;
+        if (!m_config->value(u"accentFromWallpaper"_s).toBool() || m_config->value(u"wallpaperStyle"_s) != u"picture"_s)
+            return;
+        if (const QString c = m_look->dominantColor(m_config->value(u"wallpaperFile"_s).toString()); !c.isEmpty())
+            m_config->set(u"accent"_s, c);
+    });
 }
 
 void Applier::backUp()
@@ -56,15 +65,95 @@ bool Applier::restore(const QString &configDir)
         QFile::rename(now, now + u".bismuth"_s);
         QFile::copy(dir + u'/' + f, now);
     }
+    Keys::handBackAll();
+    // Should Bismuth start again, it has to make a new copy first.
+    QFile::remove(configDir + u"/state"_s);
+    QFile::remove(configDir + u"/kde-look"_s);
+    QDir(dir + u".restored"_s).removeRecursively();
+    QDir().rename(dir, dir + u".restored"_s);
     return true;
 }
+
+static bool isColour(const QString &group) { return group.startsWith(u"Colors:") || group.startsWith(u"ColorEffects:") || group == u"WM"; }
+
+// Moves KDE's own look between its files and a copy.
+static void moveLook(const QString &what, KConfig &from, KConfig &to)
+{
+    const auto keys = [&](const QString &group, const QStringList &names) {
+        const KConfigGroup a(&from, group);
+        KConfigGroup b(&to, group);
+        for (const auto &n : names)
+            a.hasKey(n) ? b.writeEntry(n, a.readEntry(n, QString())) : b.deleteEntry(n);
+    };
+    if (what == u"frames")
+        return keys(u"org.kde.kdecoration2"_s, {u"library"_s, u"theme"_s, u"BorderSize"_s, u"BorderSizeAuto"_s, u"ButtonsOnLeft"_s, u"ButtonsOnRight"_s});
+    for (auto *c : {&from, &to})   // both, so that a colour only one side has is gone too
+        for (const auto &g : c->groupList())
+            if (isColour(g)) {
+                to.deleteGroup(g);
+                KConfigGroup into(&to, g);
+                KConfigGroup(&from, g).copyTo(&into);
+            }
+    keys(u"General"_s, {u"font"_s, u"fixed"_s, u"menuFont"_s, u"toolBarFont"_s, u"smallestReadableFont"_s, u"ColorScheme"_s, u"Name"_s, u"AccentColor"_s, u"LastUsedCustomAccentColor"_s});
+    keys(u"Icons"_s, {u"Theme"_s});
+    keys(u"KDE"_s, {u"AnimationDurationFactor"_s, u"LookAndFeelPackage"_s});
+}
+
+void Applier::handOver(const QString &what, bool ours)
+{
+    KConfig state(m_config->dir() + u"/state"_s, KConfig::SimpleConfig);
+    KConfigGroup g(&state, u"Applied"_s);
+    const QString last = g.readEntry(what, QString()), now = ours ? u"bismuth"_s : u"kde"_s;
+    if (last == now)
+        return;
+    const QString file = what == u"frames" ? u"kwinrc"_s : u"kdeglobals"_s;
+    KConfig live(file, KConfig::SimpleConfig), kept(m_config->dir() + u"/kde-look"_s, KConfig::SimpleConfig);
+    if (ours) {
+        // An earlier Bismuth already put its own there; what was before that is in the backup.
+        const bool mixed = what == u"frames" ? KConfigGroup(&live, u"org.kde.kdecoration2"_s).readEntry("library") == u"org.bismuth.decoration" : KConfigGroup(&live, u"General"_s).readEntry("ColorScheme") == u"Bismuth";
+        KConfig before(m_config->dir() + u"/before-bismuth/"_s + file, KConfig::SimpleConfig);
+        moveLook(what, mixed ? before : live, kept);
+        kept.sync();
+    } else if (!last.isEmpty()) {
+        moveLook(what, kept, live);
+        if (what == u"theme") {
+            KConfigGroup(&live, u"KDE"_s).revertToDefault("widgetStyle");
+            KConfig kwin(u"kwinrc"_s, KConfig::SimpleConfig), konsole(u"konsolerc"_s, KConfig::SimpleConfig);
+            KConfigGroup(&kwin, u"Plugins"_s).deleteEntry("blurEnabled");
+            KConfigGroup d(&konsole, u"Desktop Entry"_s);
+            if (d.readEntry("DefaultProfile") == u"Bismuth.profile")
+                d.deleteEntry("DefaultProfile");
+        }
+    }
+    if (!ours && what == u"frames") {
+        // Bismuth's session makes its own frames the default, so KDE's have to be asked for by name.
+        KConfigGroup deco(&live, u"org.kde.kdecoration2"_s);
+        const std::pair<const char *, const char *> plain[] = {{"library", "org.kde.breeze"}, {"theme", "Breeze"}, {"BorderSize", "Normal"}, {"BorderSizeAuto", "true"}, {"ButtonsOnLeft", "MS"}, {"ButtonsOnRight", "HIAX"}};
+        for (const auto &[key, value] : plain)
+            if (!deco.hasKey(key))
+                deco.writeEntry(key, value);
+    }
+    live.sync();
+    g.writeEntry(what, now);
+    state.sync();
+}
+
+static void tellApps();
 
 void Applier::applyNow()
 {
     backUp();
-    colours();
+    handOver(u"theme"_s, m_look->ownTheme());
+    handOver(u"frames"_s, m_look->ownFrames());
+    if (m_look->ownTheme()) {
+        colours();
+        terminal();
+    }
+    // Look changes for KDE's colours too, because it reads them; only tell the apps when this wrote them.
+    if (m_look->ownTheme() || m_wasOurs)
+        tellApps();
+    m_wasOurs = m_look->ownTheme();
     kwin();
-    terminal();
     lockScreen();
 }
 
@@ -118,7 +207,7 @@ void Applier::colours()
     general.writeEntry("Name", "Bismuth");
     general.writeEntry("AccentColor", c("accent"));
     general.writeEntry("LastUsedCustomAccentColor", c("accent"));
-    const QFont font(m_config->value(u"fontFamily"_s).toString(), m_config->value(u"fontSize"_s).toInt());
+    const QFont font(m_look->fontFamily(), m_look->fontSize());
     QFont small(font);
     small.setPointSize(std::max(7, font.pointSize() - 2));
     general.writeEntry("font", font.toString());
@@ -144,7 +233,7 @@ void Applier::colours()
     KConfig scheme(schemes + u"/Bismuth.colors"_s, KConfig::SimpleConfig);
     const auto groups = cfg.groupList();
     for (const auto &g : groups)
-        if (g.startsWith(u"Colors:") || g == u"WM") {
+        if (isColour(g)) {
             KConfigGroup to(&scheme, g);
             KConfigGroup(&cfg, g).copyTo(&to);
         }
@@ -152,6 +241,10 @@ void Applier::colours()
     KConfigGroup(&scheme, u"General"_s).writeEntry("ColorScheme", "Bismuth");
     scheme.sync();
 
+}
+
+static void tellApps()
+{
     notifyKde(0, 0);   // colours
     notifyKde(1, 0);   // fonts
     notifyKde(3, 0);   // settings
@@ -165,14 +258,30 @@ void Applier::colours()
 void Applier::kwin()
 {
     KConfig cfg(u"kwinrc"_s, KConfig::SimpleConfig);
-    KConfigGroup deco(&cfg, u"org.kde.kdecoration2"_s);
-    deco.writeEntry("library", "org.bismuth.decoration");
-    deco.writeEntry("theme", "Bismuth");
-    const bool left = m_config->value(u"titleButtons"_s) == u"left"_s;
-    deco.writeEntry("ButtonsOnLeft", left ? "XIA" : "M");
-    deco.writeEntry("ButtonsOnRight", left ? "M" : "IAX");
+    if (m_look->ownFrames()) {
+        KConfigGroup deco(&cfg, u"org.kde.kdecoration2"_s);
+        deco.writeEntry("library", "org.bismuth.decoration");
+        deco.writeEntry("theme", "Bismuth");
+        const auto letters = [this](const QString &key) {
+            static const QHash<QString, QChar> letter{{u"menu"_s, u'M'}, {u"close"_s, u'X'}, {u"maximize"_s, u'A'}, {u"minimize"_s, u'I'}, {u"above"_s, u'F'}, {u"below"_s, u'B'},
+                                                      {u"sticky"_s, u'S'}, {u"shade"_s, u'L'}, {u"help"_s, u'H'}, {u"appmenu"_s, u'N'}, {u"space"_s, u'_'}};
+            QString out;
+            for (const auto &b : m_config->value(key).toStringList())
+                if (letter.contains(b))
+                    out += letter[b];
+            return out;
+        };
+        const QString side = m_config->value(u"titleButtons"_s).toString();
+        deco.writeEntry("ButtonsOnLeft", side == u"custom" ? letters(u"titleLeft"_s) : side == u"left" ? u"XIA"_s : u"M"_s);
+        deco.writeEntry("ButtonsOnRight", side == u"custom" ? letters(u"titleRight"_s) : side == u"left" ? u"M"_s : u"IAX"_s);
+    }
+    KConfigGroup windows(&cfg, u"Windows"_s);
+    // "Not when maximised" is KWin's own setting; "never" is a frame of no height.
+    if (m_look->ownFrames())
+        windows.writeEntry("BorderlessMaximizedWindows", m_config->value(u"titleBar"_s) == u"notmax"_s);
     KConfigGroup plugins(&cfg, u"Plugins"_s);
-    plugins.writeEntry("blurEnabled", m_config->value(u"blur"_s).toBool() && !m_look->slow());
+    if (m_look->ownTheme())
+        plugins.writeEntry("blurEnabled", m_config->value(u"blur"_s).toBool() && !m_look->slow());
     plugins.writeEntry("bismuth-tilingEnabled", true);
     plugins.writeEntry("bismuth-projectsEnabled", true);
     plugins.writeEntry("bismuth-gesturesEnabled", m_config->value(u"gestures"_s).toBool());
@@ -180,6 +289,13 @@ void Applier::kwin()
     KConfigGroup tiling(&cfg, u"Script-bismuth-tiling"_s);
     tiling.writeEntry("gap", m_config->value(u"tilingGap"_s).toInt());
     tiling.writeEntry("layout", m_config->value(u"tilingLayout"_s).toString());
+    tiling.writeEntry("outer", m_config->value(u"tilingOuter"_s).toInt());
+    tiling.writeEntry("smart", m_config->value(u"tilingSmart"_s).toBool());
+    tiling.writeEntry("master", m_config->value(u"tilingMaster"_s).toInt());
+    tiling.writeEntry("first", m_config->value(u"tilingNew"_s) == u"first"_s);
+    tiling.writeEntry("borderless", m_config->value(u"tilingBorderless"_s).toBool());
+    tiling.writeEntry("auto", m_config->value(u"tilingAuto"_s).toBool());
+    tiling.writeEntry("float", m_config->value(u"tilingFloat"_s).toString());
     cfg.sync();
     auto bus = QDBusConnection::sessionBus();
     bus.asyncCall(QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"reconfigure"_s));
@@ -213,7 +329,8 @@ void Applier::terminal()
         KConfigGroup(&cfg, n).writeEntry("Color", m_look->color(u"text"_s));
     KConfigGroup general(&cfg, u"General"_s);
     general.writeEntry("Description", "Bismuth");
-    general.writeEntry("Opacity", 1.0);
+    general.writeEntry("Opacity", m_config->value(u"termOpacity"_s).toInt() / 100.0);
+    general.writeEntry("Blur", m_config->value(u"termBlur"_s).toBool());
     cfg.sync();
 
     KConfig profile(dir + u"/Bismuth.profile"_s, KConfig::SimpleConfig);
@@ -223,8 +340,10 @@ void Applier::terminal()
     look.writeEntry("ColorScheme", "Bismuth");
     const QString mono = m_config->value(u"monoFont"_s).toString();
     mono.isEmpty() ? look.deleteEntry("Font") : look.writeEntry("Font", QFont(mono, m_config->value(u"fontSize"_s).toInt()).toString());
-    KConfigGroup(&profile, u"Scrolling"_s).writeEntry("ScrollBarPosition", 2);
-    KConfigGroup(&profile, u"General"_s).writeEntry("TerminalMargin", 10);
+    KConfigGroup(&profile, u"Scrolling"_s).writeEntry("ScrollBarPosition", m_config->value(u"termScrollbar"_s).toBool() ? 1 : 2);
+    KConfigGroup(&profile, u"General"_s).writeEntry("TerminalMargin", m_config->value(u"termMargin"_s).toInt());
+    KConfigGroup(&profile, u"Cursor Options"_s).writeEntry("CursorShape", std::max<qsizetype>(0, QStringList{u"block"_s, u"ibeam"_s, u"underline"_s}.indexOf(m_config->value(u"termCursor"_s).toString())));
+    KConfigGroup(&profile, u"Terminal Features"_s).writeEntry("BlinkingCursorEnabled", m_config->value(u"termBlink"_s).toBool());
     profile.sync();
     // Only if you never chose a profile of your own.
     KConfig rc(u"konsolerc"_s, KConfig::SimpleConfig);
@@ -245,8 +364,11 @@ void Applier::lockScreen()
         daemon.writeEntry("Timeout", minutes);
     const QString own = m_config->value(u"lockWallpaper"_s).toString();
     KConfigGroup greeter(&cfg, u"Greeter"_s);
-    greeter.writeEntry("WallpaperPlugin", "org.kde.image");
-    greeter.group(u"Wallpaper"_s).group(u"org.kde.image"_s).group(u"General"_s).writeEntry("Image", QFile::exists(own) ? own : m_look->wallpaper());
+    // KDE's lock screen keeps the wallpaper chosen for it in System Settings.
+    if (m_config->value(u"lockStyle"_s) != u"kde"_s)
+        greeter.writeEntry("WallpaperPlugin", "org.kde.image");
+    if (m_config->value(u"lockStyle"_s) != u"kde"_s)
+        greeter.group(u"Wallpaper"_s).group(u"org.kde.image"_s).group(u"General"_s).writeEntry("Image", QFile::exists(own) ? own : m_look->wallpaper());
     cfg.sync();
     QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(u"org.freedesktop.ScreenSaver"_s, u"/ScreenSaver"_s, u"org.kde.screensaver"_s, u"configure"_s));
 }

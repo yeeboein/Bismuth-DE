@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "launcher.h"
+#include "bismuth.h"
+#include "config.h"
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/CommandLauncherJob>
 #include <KIO/OpenUrlJob>
@@ -98,7 +100,11 @@ QVariantMap Launcher::info(const QString &id)
 
 void Launcher::settings(const QString &page)
 {
-    run(page.isEmpty() ? QStringList{u"bismuth-settings"_s} : QStringList{u"bismuth-settings"_s, page});
+    // An operating system may bring a settings app of its own.
+    QStringList app = Bismuth::config()->settingsApp();
+    if (app.isEmpty() || QStandardPaths::findExecutable(app.first()).isEmpty())
+        app = QStringList{u"bismuth-settings"_s};
+    run(page.isEmpty() ? app : app + QStringList{page});
 }
 
 void Launcher::kdeSettings(const QString &module)

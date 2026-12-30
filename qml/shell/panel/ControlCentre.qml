@@ -11,7 +11,8 @@ FocusScope {
     property real limit: 800
     property Menu menu
     property Window host
-    property string page: ""       // "", wifi, bluetooth, sound
+    property string page: ""       // "", wifi, bluetooth, sound, calendar
+    property point trayAt
     signal done
 
     implicitWidth: Config.ccWidth
@@ -38,6 +39,7 @@ FocusScope {
         awake: { name: qsTr("Stay awake"), icon: "system-suspend-inhibited", on: power?.awake ?? false, detail: power?.awake ? qsTr("Won't sleep") : qsTr("Off"), toggle: () => power?.setAwake(!power.awake) },
         mic: { name: qsTr("Microphone"), icon: audio?.micMuted ? "microphone-sensitivity-muted" : "microphone-sensitivity-high", on: !(audio?.micMuted ?? true), detail: audio?.micMuted ? qsTr("Muted") : qsTr("On"), toggle: () => audio?.setMicMuted(!audio.micMuted) },
         tiling: { name: qsTr("Tiling"), icon: "view-split-left-right", on: System.tiledDesktops.includes(String(Services.desktops?.current ?? "")), detail: qsTr("This workspace"), toggle: () => System.toggleTiling() },
+        layout: { name: qsTr("KDE layout"), icon: "plasma-symbolic", on: false, detail: qsTr("Panel and start menu"), toggle: () => { root.done(); Shell.action("layout"); } },
         shot: { name: qsTr("Screenshot"), icon: "camera-photo", on: false, detail: qsTr("Pick an area"), toggle: () => { root.done(); Launcher.run(["spectacle", "-r"]); } },
         phone: { name: qsTr("Phone"), icon: "smartphone", on: false, detail: "KDE Connect", toggle: () => { root.done(); Launcher.kdeSettings("kcm_kdeconnect"); } },
         display: { name: qsTr("Displays"), icon: "video-display", on: false, detail: qsTr("Arrange screens"), toggle: () => { root.done(); Launcher.kdeSettings("kcm_kscreen"); } }
@@ -48,8 +50,8 @@ FocusScope {
         required property string modelData
         readonly property var t: root.allTiles[modelData]
         visible: !!t
-        width: (tiles.width - 8) / 2
-        height: 60
+        width: Math.floor((tiles.width - 8 * (Config.ccColumns - 1)) / Config.ccColumns)
+        height: Config.ccButtonHeight
         radius: Theme.inner(14)
         color: t?.on ? Theme.accent : area.containsMouse ? Theme.hover : Theme.raised
         readonly property color ink: t?.on ? Theme.onAccent : Theme.text
@@ -65,7 +67,7 @@ FocusScope {
         Column {
             anchors { left: tic.right; leftMargin: 12; right: chevron.visible ? chevron.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             Label { width: parent.width; text: tile.t?.name ?? ""; color: tile.ink; font.weight: Font.DemiBold }
-            Label { width: parent.width; text: tile.t?.detail ?? ""; color: tile.ink; opacity: 0.75; scaleBy: 0.88 }
+            Label { visible: tile.height >= 50 && tile.width > 130; width: parent.width; text: tile.t?.detail ?? ""; color: tile.ink; opacity: 0.75; scaleBy: 0.88 }
         }
         MouseArea {
             id: area
@@ -101,7 +103,18 @@ FocusScope {
                 width: parent.width; height: 40
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Label { text: Qt.locale().toString(new Date(), "dddd d MMMM"); font.weight: Font.DemiBold; scaleBy: 1.15 }
+                    Label {
+                        id: today
+                        text: Qt.locale().toString(new Date(), "dddd d MMMM"); font.weight: Font.DemiBold; scaleBy: 1.15
+                        activeFocusOnTab: true
+                        font.underline: overDate.hovered
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Open the calendar")
+                        Keys.onReturnPressed: root.page = "calendar"
+                        HoverHandler { id: overDate; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: root.page = "calendar" }
+                        FocusRing { }
+                    }
                     Label {
                         visible: root.power?.hasBattery ?? false
                         text: qsTr("Battery %1%").arg(root.power?.percent ?? 0) + (root.power?.left ? ", " + root.power.left : "")
@@ -117,7 +130,7 @@ FocusScope {
                         id: off
                         icon: "system-shutdown"; tip: qsTr("Power")
                         onClicked: {
-                            const p = off.mapToItem(null, off.width / 2, off.height + 6);
+                            const p = off.mapToItem(null, off.width / 2, 0);
                             root.done();
                             root.menu.show(root.host.screen, Qt.point(p.x, p.y), [
                                 { text: qsTr("Sleep"), icon: "system-suspend", run: () => System.leave("suspend") },
@@ -237,7 +250,7 @@ FocusScope {
                         tip: modelData.title
                         Icon { anchors.centerIn: parent; source: tray.modelData.icon; size: 22 }
                         onClicked: Tray.activate(modelData.id)
-                        onRightClicked: Tray.openMenu(modelData.id)
+                        onRightClicked: { root.trayAt = tray.mapToItem(null, tray.width / 2, 0); Tray.openMenu(modelData.id); }
                     }
                 }
                 Connections {
@@ -245,7 +258,7 @@ FocusScope {
                     function onMenuReady(id, entries) {
                         const item = Tray.items.find(i => i.id === id);
                         root.done();
-                        root.menu.show(root.host.screen, Qt.point(root.host.screen.width / 2, 120), entries.map(e => ({ text: e.label, icon: e.icon, separator: e.separator, enabled: e.enabled, checked: e.checked, depth: e.depth, run: e.parent ? null : () => Tray.clickMenu(id, e.id) })), item?.title);
+                        root.menu.show(root.host.screen, root.trayAt, entries.map(e => ({ text: e.label, icon: e.icon, separator: e.separator, enabled: e.enabled, checked: e.checked, depth: e.depth, run: e.parent ? null : () => Tray.clickMenu(id, e.id) })), item?.title);
                     }
                 }
             }
@@ -271,7 +284,7 @@ FocusScope {
         id: sub
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
         active: root.page !== ""
-        source: root.page === "wifi" ? "WifiPage.qml" : root.page === "bluetooth" ? "BluetoothPage.qml" : root.page === "sound" ? "SoundPage.qml" : ""
+        source: root.page === "wifi" ? "WifiPage.qml" : root.page === "bluetooth" ? "BluetoothPage.qml" : root.page === "sound" ? "SoundPage.qml" : root.page === "calendar" ? "CalendarPage.qml" : ""
         onLoaded: { item.maximum = Qt.binding(() => root.limit - 40); item.forceActiveFocus(); }
         Connections { target: sub.item; function onBack() { root.page = ""; tiles.forceActiveFocus(); } function onDone() { root.done(); } }
     }

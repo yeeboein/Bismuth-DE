@@ -66,7 +66,7 @@ Window {
         width: Math.min(Config.spotWidth, win.width - 40)
         height: Math.min(content.height + 20, win.height - y - 20)
         x: Math.round((win.width - width) / 2)
-        y: Math.round(Config.spotPosition === "top" ? Config.pillGap + Config.pillHeight + 12 : Config.spotPosition === "middle" ? win.height * 0.28 : win.height * 0.16)
+        y: Math.round(Config.spotPosition === "top" ? (Config.dockEnabled && Config.dockPosition === "top" ? Config.dockSize + 2 * Config.dockPadding + Config.dockGap : 0) + 24 : Config.spotPosition === "middle" ? win.height * 0.28 : win.height * 0.16)
         clip: true
         transformOrigin: Item.Top
         Behavior on height { enabled: win.visible; NumberAnimation { duration: Theme.duration * 0.7; easing.type: Theme.easing } }

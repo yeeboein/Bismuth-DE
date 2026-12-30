@@ -22,6 +22,8 @@ Q_SIGNALS:
 
 private:
     void backUp();
+    // Whose colours, or whose frames, are in KDE's files now. KDE's are kept aside while Bismuth's are in.
+    void handOver(const QString &what, bool ours);
     void colours();
     void kwin();
     void terminal();
@@ -29,4 +31,5 @@ private:
     Config *m_config;
     Look *m_look;
     QTimer m_soon;
+    bool m_wasOurs = false;
 };

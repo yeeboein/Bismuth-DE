@@ -30,8 +30,8 @@ static int help()
   look                     your look as a code to share
   look CODE                use somebody else's
 
-  open NAME                spotlight, control, dock, projects, widgets
-  do ACTION                lock, tiling, 'focus on', 'timer 5', 'wifi off'...
+  open NAME                spotlight, control, calendar, dock, projects, widgets
+  do ACTION                'layout kde', 'layout dock', lock, tiling, 'focus on', 'timer 5', 'wifi off'...
   project open|save|close NAME
 
   restore-kde              put back the KDE settings from before Bismuth

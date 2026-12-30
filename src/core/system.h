@@ -56,6 +56,8 @@ public:
     Q_INVOKABLE void setBluetooth(bool on);
     Q_INVOKABLE QStringList fonts(bool mono) const;
     Q_INVOKABLE QVariantList iconThemes() const;
+    Q_INVOKABLE QVariantList cursorThemes() const;
+    Q_INVOKABLE static QUrl locate(const QString &inDataFolders);   // a file in /usr/share or the like
     Q_INVOKABLE QStringList lockScreens() const;
     Q_INVOKABLE void testLockScreen();
     Q_INVOKABLE void notify(const QString &title, const QString &body, const QString &icon);
@@ -71,7 +73,7 @@ Q_SIGNALS:
     void badgesChanged();
     void trashChanged();
     void notesChanged();
-    // For the pill. percent is -1 when there is only text.
+    // For the popup. percent is -1 when there is only text.
     void osd(const QString &kind, const QString &icon, int percent, const QString &text);
 
 private Q_SLOTS:

@@ -230,6 +230,24 @@ QStringList System::fonts(bool mono) const
     return out;
 }
 
+QUrl System::locate(const QString &file) { return QUrl::fromLocalFile(QStandardPaths::locate(QStandardPaths::GenericDataLocation, file)); }
+
+QVariantList System::cursorThemes() const
+{
+    QVariantList out;
+    QSet<QString> seen;
+    const auto dirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"icons"_s, QStandardPaths::LocateDirectory) + QStringList{QDir::homePath() + u"/.icons"_s};
+    for (const auto &d : dirs)
+        for (const auto &t : QDir(d).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            if (seen.contains(t) || !QFile::exists(d + u'/' + t + u"/cursors"_s))
+                continue;
+            seen << t;
+            const QString name = QSettings(d + u'/' + t + u"/index.theme"_s, QSettings::IniFormat).value(u"Icon Theme/Name"_s).toString();
+            out << QVariantMap{{u"id"_s, t}, {u"name"_s, name.isEmpty() ? t : name}};
+        }
+    return out;
+}
+
 QVariantList System::iconThemes() const
 {
     QVariantList out;
@@ -281,7 +299,7 @@ void OsdService::volumeChanged(int p, int) { volumeChanged(p); }
 void OsdService::microphoneVolumeChanged(int p) { Q_EMIT s->osd(u"mic"_s, p > 0 ? u"microphone-sensitivity-high"_s : u"microphone-sensitivity-muted"_s, p, {}); }
 void OsdService::mediaPlayerVolumeChanged(int p, const QString &player, const QString &icon) { Q_EMIT s->osd(u"volume"_s, icon, p, player); }
 void OsdService::kbdLayoutChanged(const QString &l) { Q_EMIT s->osd(u"text"_s, u"input-keyboard"_s, -1, l); }
-void OsdService::virtualDesktopChanged(const QString &) { }   // the pill follows workspaces itself
+void OsdService::virtualDesktopChanged(const QString &) { }   // the popup follows workspaces itself
 void OsdService::touchpadEnabledChanged(bool on) { Q_EMIT s->osd(u"text"_s, on ? u"input-touchpad-on"_s : u"input-touchpad-off"_s, -1, on ? tr("Touchpad on") : tr("Touchpad off")); }
 void OsdService::wifiEnabledChanged(bool on) { Q_EMIT s->osd(u"text"_s, on ? u"network-wireless-on"_s : u"network-wireless-off"_s, -1, on ? tr("Wi-Fi on") : tr("Wi-Fi off")); }
 void OsdService::bluetoothEnabledChanged(bool on) { Q_EMIT s->osd(u"text"_s, u"preferences-system-bluetooth"_s, -1, on ? tr("Bluetooth on") : tr("Bluetooth off")); }

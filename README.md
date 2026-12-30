@@ -1,6 +1,6 @@
 # Bismuth
 
-A calm, very customisable Linux desktop on KDE's window engine. Bismuth keeps KWin and KDE's apps, and replaces the panel, menus, notifications, settings, lock screen and login screen with its own.
+A calm, very customisable Linux desktop on KDE's window engine. Use it with a dock, or make it look exactly like KDE Plasma. Either way you get Spotlight, Hyprland-style tiling, projects, and one settings app for everything.
 
 ![The desktop](docs/screenshots/desktop.png)
 
@@ -9,21 +9,25 @@ A calm, very customisable Linux desktop on KDE's window engine. Bismuth keeps KW
 
 | | |
 | --- | --- |
+| ![The KDE layout](docs/screenshots/kde.png) | ![Spotlight and tiling in the KDE layout](docs/screenshots/kde-tiling.png) |
 | ![Spotlight](docs/screenshots/spotlight.png) | ![Control centre](docs/screenshots/control-centre.png) |
-| ![A project](docs/screenshots/project.png) | ![Tiling](docs/screenshots/tiling.png) |
-| ![Settings](docs/screenshots/settings.png) | ![The same desktop, light and red](docs/screenshots/light.png) |
+| ![Tiling](docs/screenshots/tiling.png) | ![Notification](docs/screenshots/notification.png) |
+| ![Choosing a layout](docs/screenshots/layout.png) | ![Borders and title bars](docs/screenshots/borders.png) |
+| ![Light, red, with the dock as a bar](docs/screenshots/light.png) | ![A page added by an operating system](docs/screenshots/distro.png) |
 | ![Lock screen](docs/screenshots/lock.png) | ![Login screen](docs/screenshots/login.png) |
 
 ## What you get
 
-- **Dock**: floating and centred, with icons that grow under the pointer. It moves out of the way of windows.
-- **Pill**: the time, and only when they matter: music, calls, timers, volume, notifications, microphone and camera.
+- **Two layouts**, switched live in Settings or with <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>. Your apps stay open.
+  - **Dock**: floating and centred, or a full-width bar, on any edge, with icons that grow under the pointer. The clock, tray and status sit at its end.
+  - **KDE**: Plasma itself, not a copy: its panel, start menu, tray, widgets, edit mode, theme, window borders and lock screen.
 - **Spotlight**: one key for apps, files, settings, sums, units, emoji, commands and projects, plus everything KDE's search knows.
 - **Control centre**: Wi-Fi, Bluetooth, sound, brightness, Focus mode, music and notifications in one panel.
 - **Projects**: save a workspace as "my game", and its editor, terminals and dev server come back where they were. Only dev servers, watchers and editors are started again by themselves; any other command is shown, not run.
-- **Tiling**: <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>, for the workspace you're on. The same keys put windows back.
-- **One look**: a single accent colours apps, icons, terminal, login and boot screens. A whole look fits in a code like `BI-2FXR-N48C-G430-CC58-0GH2-R3A`.
-- **One settings app**: 96 settings with search, and undo for every change. KDE's own pages open from it too, but undo doesn't cover those.
+- **Tiling**: <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>, for the workspace you're on, or always. Five layouts, gaps, borders, master size and windows that never tile.
+- **One look**: a single accent colours apps, icons, terminal, login and boot screens. A whole look fits in a code like `BI-4FXR-N488-S0C6-0RRA-G0R0-02GG-M5J`.
+- **One settings app**: 241 settings with search, and undo for every change: colours, borders, title bars, buttons, shadows, window effects, dock, clock, notifications, terminal, tiling, lock screen and more. All of KDE's own pages open from it too, but undo doesn't cover those.
+- **For makers of operating systems**: your own settings pages, defaults, looks and name from one file, or your own settings app. See [docs/DISTROS.md](docs/DISTROS.md).
 - **Lock screens**: five, or [write your own](docs/LOCKSCREENS.md).
 - No accounts, tracking or ads. Weather is off until you turn it on.
 
@@ -37,7 +41,13 @@ git clone https://github.com/yeeboein/Bismuth-DE && cd Bismuth-DE && ./install.s
 
 Then log out and choose **Bismuth** on the login screen. For other systems see [docs/BUILDING.md](docs/BUILDING.md).
 
-To remove it and put your KDE settings back:
+Bismuth and Plasma share KDE's settings, so Plasma will wear Bismuth's look and keys too. To use Plasma as it was, run this first; Bismuth sets itself up again the next time you choose it:
+
+```bash
+bismuth-ctl restore-kde
+```
+
+To remove Bismuth and put your KDE settings back:
 
 ```bash
 ./uninstall.sh
@@ -58,6 +68,9 @@ To remove it and put your KDE settings back:
 | <kbd>Super</kbd>+<kbd>V</kbd> / <kbd>.</kbd> | Clipboard history / emoji |
 | <kbd>Super</kbd>+<kbd>N</kbd> | Focus mode |
 | <kbd>Super</kbd>+<kbd>I</kbd> | Settings |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | Dock layout or KDE layout |
+
+In the KDE layout, <kbd>Super</kbd> opens KDE's start menu and KDE keeps its own keys; Spotlight is <kbd>Super</kbd>+<kbd>Space</kbd>.
 
 If you already use Plasma, it may keep <kbd>Super</kbd>+<kbd>.</kbd> and <kbd>Super</kbd>+<kbd>I</kbd> for itself. Change them under Settings, Computer, Shortcuts.
 

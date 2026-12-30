@@ -24,10 +24,10 @@ The prefix has to be `/usr`: the login screen, KWin and polkit only look there.
 
 | Folder | What |
 | --- | --- |
-| `src/core` | Settings, looks, projects, search, wallpapers |
-| `src/shell`, `qml/shell` | Dock, pill, control centre, Spotlight, desktop |
+| `src/core` | Settings (also the ones in KDE's files), what your OS adds, looks, projects, search, wallpapers |
+| `src/shell`, `qml/shell` | Dock, control centre, Spotlight, desktop, and Plasma's shell in the KDE layout |
 | `src/settings`, `qml/settings` | The settings app |
-| `src/decoration` | Window title bars |
+| `src/decoration` | Window borders and title bars |
 | `kwin` | Tiling, projects, gestures and Snap Assist, running inside KWin |
 | `lockscreen`, `login` | Lock, login (SDDM) and boot (Plymouth) screens |
 | `session` | Starting a session |

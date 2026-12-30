@@ -9,9 +9,10 @@ Column {
     property var items: []
     signal edited(var items)
     spacing: 4
-    readonly property var tiles: ({ wifi: qsTr("Wi-Fi"), bluetooth: qsTr("Bluetooth"), focus: qsTr("Focus mode"), dark: qsTr("Dark"), night: qsTr("Night light"), awake: qsTr("Stay awake"), mic: qsTr("Microphone"), tiling: qsTr("Tiling"), shot: qsTr("Screenshot"), phone: qsTr("Phone"), display: qsTr("Displays") })
+    property var options: []         // what may be in it; empty for apps
+    property var labels: []
     readonly property bool apps: key === "dockPinned"
-    function info(v) { const i = apps ? Launcher.info(v) : null; return apps ? { text: i.name || v, icon: i.icon || "application-x-executable" } : { text: tiles[v] ?? v, icon: "" }; }
+    function info(v) { const i = apps ? Launcher.info(v) : null; return apps ? { text: i.name || v, icon: i.icon || "application-x-executable" } : { text: labels[options.indexOf(v)] ?? v, icon: "" }; }
     function move(i, by) { const n = [...items], t = i + by; if (t < 0 || t >= n.length) return; [n[i], n[t]] = [n[t], n[i]]; edited(n); }
     Repeater {
         model: root.items
@@ -31,9 +32,15 @@ Column {
             }
         }
     }
+    Field {
+        visible: !root.apps && root.options.length === 0
+        width: 300; placeholder: qsTr("Add…")
+        onAccepted: if (text.trim()) { root.edited([...root.items, text.trim()]); text = ""; }
+    }
     Picker {
+        visible: root.apps || root.options.length > 0
         name: qsTr("Add"); text: qsTr("Add…"); icon: "list-add"
-        options: () => (root.apps ? Finder.allApps().map(a => ({ text: a.title, value: a.value })) : Object.keys(root.tiles).map(t => ({ text: root.tiles[t], value: t }))).filter(o => !root.items.includes(o.value))
+        options: () => (root.apps ? Finder.allApps().map(a => ({ text: a.title, value: a.value })) : root.options.map((o, i) => ({ text: root.labels[i], value: o }))).filter(o => !root.items.includes(o.value))
         onPicked: v => root.edited([...root.items, v])
     }
 }

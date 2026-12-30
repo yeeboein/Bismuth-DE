@@ -5,6 +5,7 @@ import org.kde.layershell as LayerShell
 import org.kde.taskmanager as TaskManager
 import "../services"
 import "../desktop"
+import "../panel"
 
 // Floating, centred, and out of the way when a window needs the room.
 // Icons near the pointer grow. Their places are worked out from where the pointer is over the dock at rest, so an
@@ -12,13 +13,21 @@ import "../desktop"
 Window {
     id: win
     property Menu menu
+    property bool main: true
     signal spotlight
+    signal centre(string page)
 
-    readonly property bool upright: Config.dockPosition !== "bottom"
+    readonly property alias tasks: taskModel
+    readonly property bool upright: Config.dockPosition === "left" || Config.dockPosition === "right"
     readonly property bool atLeft: Config.dockPosition === "left"
-    readonly property int icon: Config.dockSize
+    readonly property bool atTop: Config.dockPosition === "top"
+    readonly property bool bar: Config.dockStyle === "bar"
+    readonly property bool hasStatus: Config.statusEnabled && !KdeLayout
+    // Smaller icons when they would not all fit.
+    readonly property int icon: Math.max(16, Math.min(Config.dockSize, Math.floor((along - status.length - 2 * Config.dockGap - 60) / Math.max(1, count)) - Config.dockSpacing))
+    readonly property real along: upright ? screen.height : screen.width
     readonly property int step: icon + Config.dockSpacing
-    readonly property int pad: Math.max(6, Math.round(icon * 0.16))
+    readonly property int pad: Config.dockPadding
     readonly property int thick: icon + pad * 2 + (Config.dockIndicator === "none" ? 0 : 4)
     readonly property real most: icon * (1 + Config.dockZoom / 100)
     readonly property int room: Math.ceil(Config.dockGap + thick + (most - icon) + 46)   // grown icons and the name above them
@@ -29,7 +38,7 @@ Window {
     height: upright ? screen.height : room
     LayerShell.Window.scope: "dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
-    LayerShell.Window.anchors: upright ? (atLeft ? LayerShell.Window.AnchorLeft : LayerShell.Window.AnchorRight) : LayerShell.Window.AnchorBottom
+    LayerShell.Window.anchors: upright ? (atLeft ? LayerShell.Window.AnchorLeft : LayerShell.Window.AnchorRight) : atTop ? LayerShell.Window.AnchorTop : LayerShell.Window.AnchorBottom
     LayerShell.Window.exclusionZone: Config.dockHide === "never" ? thick + Config.dockGap : -1
     LayerShell.Window.keyboardInteractivity: keyboard ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityNone
 
@@ -61,8 +70,15 @@ Window {
 
     // ---- geometry along the dock -------------------------------------------------------------------------------------
     readonly property real middle: (upright ? height : width) / 2
-    readonly property real restLength: count * step - Config.dockSpacing + (tail ? 12 : 0)
-    readonly property real restStart: middle - restLength / 2
+    readonly property real iconsLength: count ? count * step - Config.dockSpacing + (tail ? 12 : 0) : 0
+    readonly property real statusRoom: hasStatus ? status.length + (count ? 14 : 0) : 0
+    // The icons and, when it fits around them, the status. A bar keeps the status at its far end instead.
+    readonly property real restLength: iconsLength + (bar ? 0 : statusRoom)
+    readonly property real restStart: {
+        const from = Config.dockGap + pad, to = along - Config.dockGap - pad;
+        const free = Config.dockAlign === "start" ? from : Config.dockAlign === "end" ? to - restLength - (bar ? statusRoom : 0) : middle - restLength / 2;
+        return bar ? Math.max(from, Math.min(free, to - statusRoom - iconsLength)) : free;
+    }
     property real pointer: middle       // along the dock
     property real grown: 0              // 0 at rest, 1 with the pointer on it
     readonly property bool grow: hover.hovered && !hidden && Config.dockZoom > 0 && Look.animate
@@ -88,13 +104,17 @@ Window {
         for (const p of out) p.at -= before;
         return out;
     }
-    readonly property real start: count ? places[0].at - pad : middle
-    readonly property real end: count ? places[count - 1].at + places[count - 1].size + pad : middle
+    readonly property real iconsEnd: count ? places[count - 1].at + places[count - 1].size : restStart
+    readonly property real statusAt: bar ? along - Config.dockGap - pad - status.length : iconsEnd + statusRoom - status.length
+    readonly property real start: bar ? Config.dockGap : (count ? places[0].at : restStart) - pad
+    readonly property real end: bar ? along - Config.dockGap : iconsEnd + statusRoom + pad
 
     // ---- getting out of the way ---------------------------------------------------------------------------------------
     readonly property rect home: upright
-        ? Qt.rect(screen.virtualX + (atLeft ? 0 : screen.width - thick - Config.dockGap), screen.virtualY + restStart - pad, thick + Config.dockGap, restLength + pad * 2)
-        : Qt.rect(screen.virtualX + restStart - pad, screen.virtualY + screen.height - thick - Config.dockGap, restLength + pad * 2, thick + Config.dockGap)
+        ? Qt.rect(screen.virtualX + (atLeft ? 0 : screen.width - thick - Config.dockGap), screen.virtualY + homeStart, thick + Config.dockGap, homeLength)
+        : Qt.rect(screen.virtualX + homeStart, screen.virtualY + (atTop ? 0 : screen.height - thick - Config.dockGap), homeLength, thick + Config.dockGap)
+    readonly property real homeStart: bar ? Config.dockGap : restStart - pad
+    readonly property real homeLength: bar ? along - 2 * Config.dockGap : restLength + pad * 2
     property bool covered: false
     Instantiator {
         id: windows
@@ -133,17 +153,17 @@ Window {
     Timer { id: leave; interval: 350; onTriggered: if (!hover.hovered && !win.menu.visible) win.wanted = false; else restart() }
 
     // ---- which parts of the window catch the pointer --------------------------------------------------------------------
-    function across(v, size) { return upright ? (atLeft ? v : width - v - size) : height - v - size; }   // distance from the edge
+    function across(v, size) { return upright ? (atLeft ? v : width - v - size) : atTop ? v : height - v - size; }   // distance from the edge
     readonly property rect box: {
         const from = Config.dockGap * (1 - away) - (thick + 4) * away;
         return upright ? Qt.rect(across(from, thick), start, thick, end - start) : Qt.rect(start, across(from, thick), end - start, thick);
     }
-    readonly property rect edge: upright ? Qt.rect(across(0, 2), home.y - screen.virtualY, 2, home.height) : Qt.rect(home.x - screen.virtualX, height - 2, home.width, 2)
+    readonly property rect edge: upright ? Qt.rect(across(0, 2), home.y - screen.virtualY, 2, home.height) : Qt.rect(home.x - screen.virtualX, atTop ? 0 : height - 2, home.width, 2)
     readonly property rect reach: hidden ? edge
         : upright ? Qt.rect(atLeft ? 0 : width - thick - Config.dockGap, box.y, thick + Config.dockGap, box.height)
-                  : Qt.rect(box.x, height - thick - Config.dockGap, box.width, thick + Config.dockGap)
+                  : Qt.rect(box.x, atTop ? 0 : height - thick - Config.dockGap, box.width, thick + Config.dockGap)
     onReachChanged: Shell.setInput(win, [reach])
-    onBoxChanged: Shell.setBlur(win, box, plate.radius, Config.blur && !hidden && Config.panelOpacity < 100)
+    onBoxChanged: Shell.setBlur(win, box, plate.radius, Config.blur && !hidden && plate.color.a < 1)
     onVisibleChanged: Qt.callLater(() => { Shell.setInput(win, [reach]); Shell.setBlur(win, box, plate.radius, Config.blur); })
 
     // ---- keyboard: Super+B, arrows, Enter; Super+1 to 9 ----------------------------------------------------------------
@@ -179,7 +199,12 @@ Window {
             }
             onHoveredChanged: hovered ? leave.stop() : leave.restart()
         }
-        Panel { id: plate; x: win.box.x; y: win.box.y; width: win.box.width; height: win.box.height }
+        Panel {
+            id: plate
+            x: win.box.x; y: win.box.y; width: win.box.width; height: win.box.height
+            radius: Math.min(Config.dockCorner < 0 ? Theme.radius : Config.dockCorner, height / 2, width / 2)
+            color: Qt.alpha(Config.dockColor !== "" ? Config.dockColor : Theme.bg, !Theme.glass ? 1 : (Config.dockOpacity < 0 ? Config.panelOpacity : Config.dockOpacity) / 100)
+        }
         Rectangle {
             visible: win.tail > 0 && win.count > 1
             readonly property real at: win.count > 1 ? win.places[win.count - 1].at - 6 - Config.dockSpacing / 2 : 0
@@ -198,6 +223,24 @@ Window {
                 required property int index
                 slot: index + win.lead; dock: win; tasks: taskModel; m: model; row: index
             }
+        }
+        Rectangle {
+            visible: win.hasStatus && !win.bar && win.count > 0
+            readonly property real at: win.statusAt - 7
+            x: win.upright ? plate.x + (plate.width - width) / 2 : at
+            y: win.upright ? at : plate.y + (plate.height - height) / 2
+            width: win.upright ? win.icon * 0.6 : 1
+            height: win.upright ? 1 : win.icon * 0.6
+            color: Theme.line
+        }
+        Status {
+            id: status
+            visible: win.hasStatus
+            dock: win
+            x: win.upright ? plate.x : win.statusAt
+            y: win.upright ? win.statusAt : plate.y
+            width: win.upright ? plate.width : length
+            height: win.upright ? length : plate.height
         }
         DockItem { id: bin; visible: win.tail > 0; slot: win.count - 1; dock: win; isTrash: true }
     }
