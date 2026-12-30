@@ -292,7 +292,13 @@ void Projects::report(const QString &what, const QString &text)
         return;
     const QJsonObject o = QJsonDocument::fromJson(text.toUtf8()).object();
     const QString id = o[u"id"].toString();
-    if (what == u"opened") {
+    if (what == u"found") {   // still there, from before the shell restarted
+        m_open[id] = o[u"desktop"].toString();
+        if (!m_opened.contains(id))
+            m_opened[id] = QDateTime::currentDateTime();
+        m_current = id;
+        Q_EMIT changed();
+    } else if (what == u"opened") {
         m_open[id] = o[u"desktop"].toString();
         m_opened[id] = QDateTime::currentDateTime();
         m_current = id;
@@ -417,9 +423,11 @@ void Projects::open(const QString &asked)
     // Go to its workspace if it has one, otherwise use this one if it's empty, otherwise make one.
     kwin(uR"({
         const id = %1, name = %2, known = %3;
-        let d = workspace.desktops.find(d => String(d.id) === known);
+        let d = workspace.desktops.find(d => String(d.id) === known) || workspace.desktops.find(d => d.name === name);
         if (d) {
             workspace.currentDesktop = d;
+            // Everything in it was closed, or the shell doesn't remember it: start what is missing.
+            tell(describe(d).length ? 'found' : 'opened', { id: id, desktop: String(d.id) });
         } else {
             const here = workspace.currentDesktop;
             const used = describe(here).length > 0;
@@ -511,6 +519,20 @@ void Projects::start(const QJsonObject &w, const QJsonObject &project)
             whenUp(first, 60, go);
         else
             go();
+        return;
+    }
+    // Editors like to put everything in the window they already have, which belongs to another project.
+    static const QHash<QString, QString> fresh = {{u"org.kde.kate"_s, u"--startanon"_s}, {u"code"_s, u"-n"_s}, {u"codium"_s, u"-n"_s}, {u"vscodium"_s, u"-n"_s},
+        {u"com.visualstudio.code"_s, u"-n"_s}, {u"dev.zed.Zed"_s, u"-n"_s}, {u"cursor"_s, u"-n"_s}};
+    const auto service = KService::serviceByDesktopName(app);
+    if (kind == u"editor" && fresh.contains(app) && service) {
+        // "env X=1 code %F" keeps everything before the file placeholder
+        QStringList cmd = KShell::splitArgs(service->exec());
+        cmd.removeIf([](const QString &a) { return a.size() == 2 && a[0] == u'%'; });
+        cmd << fresh[app];
+        for (const auto &a : w[u"args"].toArray())
+            cmd << a.toString();
+        Launcher::run(cmd, dir);
         return;
     }
     QStringList urls;

@@ -17,12 +17,20 @@ workspace.windowAdded.connect(w => {
             w.frameGeometry = { x: a.x + p.rect[0] * a.width, y: a.y + p.rect[1] * a.height, width: Math.max(80, p.rect[2] * a.width), height: Math.max(60, p.rect[3] * a.height) };
         };
         put();
-        // Some apps restore a size of their own right after opening.
-        const again = new QTimer();
-        again.singleShot = true;
-        again.interval = 400;
-        again.timeout.connect(() => { put(); if (p.minimized && !w.deleted) w.minimized = true; });
-        again.start();
+        // Some apps go back to a size of their own a moment after opening, so look again a few times.
+        let held = false;
+        w.interactiveMoveResizeStarted.connect(() => { held = true; });
+        [200, 600, 1500].forEach((ms, i) => {
+            const again = new QTimer();
+            again.singleShot = true;
+            again.interval = ms;
+            again.timeout.connect(() => {
+                if (held || w.deleted) return;
+                put();
+                if (i === 0 && p.minimized) w.minimized = true;
+            });
+            again.start();
+        });
     });
 });
 

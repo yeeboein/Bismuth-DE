@@ -103,13 +103,15 @@ QImage Wallpaper::render(const QString &style, const QColor &accent, bool dark, 
     auto rnd = [&](double a, double b) { return a + (b - a) * rng.generateDouble(); };
     if (style == u"terraces") {
         const double u = h / 21;
+        const QColor calm = QColor::fromHslF(hue, sat * 0.6, accent.lightnessF());   // it fills the screen, so it speaks softly
         for (int row = 0; row < 26; ++row) {
             for (int col = -1; col < 26; ++col) {
                 const double x = (col + (row % 2) * 0.5) * u * 0.866 * 8.4, y = row * u * 2.1 - u * 2;
                 const double near = std::clamp((x / w) * 0.6 + (y / h) * 0.6 - 0.1, 0.0, 1.0);
-                Hopper{p, accent, dark, {x, y}, u, 0.18 + 0.82 * near}.draw(rng.bounded(3, 5), rnd(1.5, 5) * (0.4 + near), rnd(0, 1));
+                Hopper{p, calm, dark, {x, y}, u, 0.18 + 0.82 * near}.draw(rng.bounded(3, 5), rnd(1.5, 5) * (0.4 + near), rnd(0.12, 0.5));
             }
         }
+        p.fillRect(img.rect(), dark ? QColor(0, 0, 0, 95) : QColor(255, 255, 255, 80));
         return img;
     }
     // crystal: one cluster, back to front

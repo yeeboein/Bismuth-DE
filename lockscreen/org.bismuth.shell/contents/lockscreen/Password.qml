@@ -40,7 +40,7 @@ FocusScope {
         Accessible.role: Accessible.AlertMessage
     }
     Connections {
-        target: root.lock
+        target: root.lock ?? null
         function onClear() { field.text = ""; }
         function onWrong() { if (Theme.duration) shake.restart(); }
     }

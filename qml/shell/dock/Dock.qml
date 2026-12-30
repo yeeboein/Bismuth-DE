@@ -38,7 +38,9 @@ Window {
     TaskManager.ActivityInfo { id: activities }
     TaskManager.TasksModel {
         id: taskModel
-        launcherList: Config.dockPinned.map(d => "applications:" + d)
+        // Set after everything else: the model sorts by name whenever its sorting changes, and would lose your order.
+        Component.onCompleted: pin()
+        function pin() { launcherList = Config.dockPinned.map(d => "applications:" + d); }
         groupMode: TaskManager.TasksModel.GroupApplications
         groupInline: false
         groupingWindowTasksThreshold: -1
@@ -52,6 +54,7 @@ Window {
         filterByScreen: Config.dockScreens === "all"
         screenGeometry: Qt.rect(win.screen.virtualX, win.screen.virtualY, win.screen.width, win.screen.height)
     }
+    Connections { target: Config; function onChanged(keys) { if (keys.includes("dockPinned")) taskModel.pin(); } }
     readonly property int lead: Config.dockSpotlight ? 1 : 0
     readonly property int tail: Config.dockTrash ? 1 : 0
     readonly property int count: lead + taskModel.count + tail

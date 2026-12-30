@@ -13,7 +13,7 @@ Window {
     color: "transparent"
     width: 412
     height: Math.max(1, list.height + 24)
-    visible: Config.notifPopups && where !== "pill" && (notices?.count ?? 0) > 0
+    visible: Config.notifPopups && where !== "pill" && (Services.notifications?.waiting ?? 0) > 0
     LayerShell.Window.scope: "bismuth-notifications"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorRight | (where === "bottomright" ? LayerShell.Window.AnchorBottom : LayerShell.Window.AnchorTop)

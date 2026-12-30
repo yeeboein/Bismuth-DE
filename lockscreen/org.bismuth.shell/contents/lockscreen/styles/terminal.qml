@@ -40,6 +40,6 @@ FocusScope {
             Line { text: root.lock?.error ?? ""; color: Theme.bad }
         }
     }
-    Connections { target: root.lock; function onClear() { input.text = ""; } }
+    Connections { target: root.lock ?? null; function onClear() { input.text = ""; } }
     Component.onCompleted: input.forceActiveFocus()
 }

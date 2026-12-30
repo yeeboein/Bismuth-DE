@@ -49,6 +49,9 @@ QtObject {
         limit: 4
         urgencies: root.focus ? (Config.focusCritical ? NM.Notifications.CriticalUrgency : 0) : NM.Notifications.LowUrgency | NM.Notifications.NormalUrgency | NM.Notifications.CriticalUrgency
     }
+    // The model's own count doesn't always say when it changes.
+    readonly property Instantiator counter: Instantiator { model: root.popups; delegate: QtObject { } }
+    readonly property int waiting: counter.count
     readonly property int job: NM.Notifications.JobType
     readonly property int critical: NM.Notifications.CriticalUrgency
     function clear() { history.clear(NM.Notifications.ClearExpired); }

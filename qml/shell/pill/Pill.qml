@@ -18,7 +18,7 @@ Window {
     visible: true
     width: roomy ? screen.width : Math.min(screen.width, 760)
     height: roomy ? screen.height : 260
-    LayerShell.Window.scope: "bismuth-pill"
+    LayerShell.Window.scope: "dock"   // so KWin keeps it out of window lists and Overview
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | (Config.pillAlign === "left" ? LayerShell.Window.AnchorLeft : Config.pillAlign === "right" ? LayerShell.Window.AnchorRight : 0)
     LayerShell.Window.exclusionZone: Config.pillReserve && !Config.pillHide ? Config.pillGap + Config.pillHeight : 0
@@ -50,7 +50,7 @@ Window {
         }
     }
     readonly property var notices: Services.notifications?.popups ?? null
-    readonly property bool notice: main && Config.notifPopups && Config.notifPosition === "pill" && (notices?.count ?? 0) > 0
+    readonly property bool notice: main && Config.notifPopups && Config.notifPosition === "pill" && (Services.notifications?.waiting ?? 0) > 0
     readonly property var call: Config.pillCalls ? (Services.audio?.micUsers ?? []).find(u => u.call) ?? null : null
     readonly property bool music: Config.pillMusic && (Services.media?.active ?? false) && (Services.media.playing || Config.pillMusicStopped)
     property int callStarted: 0

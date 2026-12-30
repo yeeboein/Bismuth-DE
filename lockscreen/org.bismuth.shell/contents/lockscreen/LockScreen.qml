@@ -20,7 +20,7 @@ Item {
 
     // What a lock screen style gets, as "lock"
     QtObject {
-        id: lock
+        id: state
         readonly property string user: kscreenlocker_userName
         readonly property string picture: kscreenlocker_userImage ? "file://" + kscreenlocker_userImage : ""
         readonly property string message: Config.lockMessage
@@ -37,7 +37,9 @@ Item {
             if (busy) return;
             error = "";
             busy = true;
-            authenticator.respond(password);
+            // After a wrong password there is a short pause; what you type during it is kept and sent when it ends.
+            if (retry.running) root.waiting = password;
+            else authenticator.respond(password);
         }
         function sleep() { root.suspendToRam(); }
     }
@@ -46,25 +48,34 @@ Item {
         target: authenticator
         function onFailed(kind) {
             if (kind !== 0) return;   // a fingerprint reader giving up, not a wrong password
-            lock.busy = false;
-            lock.error = qsTr("Wrong password");
-            lock.clear();
-            lock.wrong();
+            state.busy = false;
+            state.error = qsTr("Wrong password");
+            state.clear();
+            state.wrong();
             retry.start();
         }
         function onSucceeded() { Qt.quit(); }
-        function onInfoMessageChanged() { if (authenticator.infoMessage) lock.error = authenticator.infoMessage; }
-        function onErrorMessageChanged() { if (authenticator.errorMessage) lock.error = authenticator.errorMessage; }
-        function onPromptForSecretChanged() { lock.busy = false; }
+        function onInfoMessageChanged() { if (authenticator.infoMessage) state.error = authenticator.infoMessage; }
+        function onErrorMessageChanged() { if (authenticator.errorMessage) state.error = authenticator.errorMessage; }
+        function onPromptForSecretChanged() { state.busy = false; }
     }
-    Timer { id: retry; interval: 1500; onTriggered: authenticator.startAuthenticating() }
+    property string waiting: ""
+    Timer {
+        id: retry
+        interval: 3000
+        onTriggered: {
+            authenticator.startAuthenticating();
+            if (root.waiting) send.start();
+        }
+    }
+    Timer { id: send; interval: 60; repeat: true; onTriggered: if (authenticator.hadPrompt) { stop(); const p = root.waiting; root.waiting = ""; authenticator.respond(p); } }
     Timer {
         interval: 1000; repeat: true; running: true
-        onTriggered: lock.now = new Date()
+        onTriggered: state.now = new Date()
     }
-    Timer { id: idle; interval: 20000; onTriggered: { lock.awake = false; lock.clear(); } }
-    function wake() { lock.awake = true; idle.restart(); }
-    onClearPassword: lock.clear()
+    Timer { id: idle; interval: 20000; onTriggered: { state.awake = false; state.clear(); } }
+    function wake() { state.awake = true; idle.restart(); }
+    onClearPassword: state.clear()
     Component.onCompleted: { authenticator.startAuthenticating(); wake(); }
 
     // The picture. KDE draws its own wallpaper behind this; ours adds the blur and shade.
@@ -93,11 +104,10 @@ Item {
         id: view
         anchors.fill: parent
         focus: true
-        property var lock: lock
         readonly property string own: "file://" + System.dataFolder + "/bismuth/lockscreens/" + Config.lockCustom + "/main.qml"
         source: Config.lockStyle === "custom" && Config.lockCustom ? own : Qt.resolvedUrl("styles/" + Config.lockStyle + ".qml")
         onStatusChanged: if (status === Loader.Error) source = Qt.resolvedUrl("styles/center.qml");   // never lock you out
-        onLoaded: { item.lock = lock; item.forceActiveFocus(); }
+        onLoaded: { item.lock = state; item.forceActiveFocus(); }
     }
     HoverHandler { onPointChanged: root.wake() }
     Keys.onPressed: e => { root.wake(); e.accepted = false; }

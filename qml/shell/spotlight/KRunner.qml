@@ -27,7 +27,7 @@ Item {
         interval: 30
         onTriggered: {
             const out = [];
-            for (let i = 0; i < rows.count && out.length < 12; i++) { const o = rows.objectAt(i); if (o?.result.title) out.push(o.result); }
+            for (let i = 0; i < rows.count && out.length < 12; i++) { const o = rows.objectAt(i); if (/[\p{L}\p{N}\p{S}]/u.test(o?.result.title ?? "")) out.push(o.result); }
             root.results = root.query ? out : [];
         }
     }

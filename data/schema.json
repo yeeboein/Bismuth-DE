@@ -408,7 +408,7 @@
    "org.kde.dolphin.desktop",
    "org.kde.konsole.desktop",
    "org.kde.kate.desktop",
-   "systemsettings.desktop"
+   "org.bismuth.settings.desktop"
   ],
   "label": "Pinned apps",
   "help": "Drag icons in the dock to reorder them.",

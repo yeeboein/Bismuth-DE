@@ -16,7 +16,7 @@ SceneEffect {
 
     function look(w) {
         if (w.move || w.resize || !w.normalWindow || w.fullScreen || effect.visible) return;
-        const a = Workspace.clientArea(KWin.MaximizeArea, w.output, Workspace.currentDesktop), g = w.frameGeometry, half = a.width / 2;
+        const a = Workspace.clientArea(Workspace.MaximizeArea, w.output, Workspace.currentDesktop), g = w.frameGeometry, half = a.width / 2;
         const full = near(g.y, a.y) && near(g.height, a.height) && near(g.width, half);
         const now = full && near(g.x, a.x) ? "right" : full && near(g.x, a.x + half) ? "left" : "";
         const was = sides[w.internalId] ?? "";

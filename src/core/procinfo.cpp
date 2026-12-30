@@ -59,38 +59,39 @@ QList<qint64> ProcInfo::descendants(qint64 root)
     return out;
 }
 
+// "node /usr/bin/npm run dev" is what the kernel sees; "npm run dev" is what was typed
+static QStringList asTyped(const QStringList &command)
+{
+    static const QRegularExpression runner(u"/(npm|npx|pnpm|yarn)(-cli)?(\\.c?js)?$"_s);
+    if (command.size() > 1 && command[0].endsWith(u"node"_s))
+        if (const auto m = runner.match(command[1]); m.hasMatch())
+            return QStringList{m.captured(1)} + command.mid(2);
+    return command;
+}
+
 ProcInfo::Terminal ProcInfo::terminal(qint64 pid)
 {
     static const QSet<QString> shells = {u"bash"_s, u"zsh"_s, u"fish"_s, u"sh"_s, u"dash"_s, u"nu"_s};
     auto kids = descendants(pid);
     std::sort(kids.begin(), kids.end());
+    kids.removeIf([](qint64 k) { return stat(k).value(4).toInt() == 0; });   // no terminal of its own: a helper
     for (qint64 k : std::as_const(kids)) {
-        const auto st = stat(k);
-        const QString name = commandLine(k).value(0).section(u'/', -1).remove(u'-');
-        if (!shells.contains(name) || st.value(4) == "0")
+        const auto line = commandLine(k);
+        if (line.isEmpty())
             continue;
-        Terminal t{cwd(k), {}};
+        if (!shells.contains(line[0].section(u'/', -1).remove(u'-')))
+            return {cwd(k), asTyped(line)};   // "konsole -e npm run dev": there is no shell
+        const auto st = stat(k);
         const qint64 front = st.value(5).toLongLong();
-        if (front > 0 && front != st.value(2).toLongLong()) {
-            t.command = commandLine(front);
-            t.cwd = cwd(front);
-        } else {
-            // "bash -c 'npm run dev; exec bash'" runs it without a group of its own
-            for (qint64 c : descendants(k)) {
-                const auto line = commandLine(c);
-                if (!line.isEmpty() && !shells.contains(line[0].section(u'/', -1))) {
-                    t.command = line;
-                    t.cwd = cwd(c);
-                    break;
-                }
-            }
+        if (front > 0 && front != st.value(2).toLongLong())
+            return {cwd(front), asTyped(commandLine(front))};
+        // "bash -c 'npm run dev; exec bash'" runs it without a group of its own
+        for (qint64 c : descendants(k)) {
+            const auto inner = commandLine(c);
+            if (!inner.isEmpty() && !shells.contains(inner[0].section(u'/', -1)))
+                return {cwd(c), asTyped(inner)};
         }
-        // "node /usr/bin/npm run dev" is what the kernel sees; "npm run dev" is what was typed
-        static const QRegularExpression runner(u"/(npm|npx|pnpm|yarn)(-cli)?(\\.c?js)?$"_s);
-        if (t.command.size() > 1 && t.command[0].endsWith(u"node"_s))
-            if (const auto m = runner.match(t.command[1]); m.hasMatch())
-                t.command = QStringList{m.captured(1)} + t.command.mid(2);
-        return t;
+        return {cwd(k), {}};
     }
     return {};
 }
